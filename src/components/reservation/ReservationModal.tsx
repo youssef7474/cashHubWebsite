@@ -59,8 +59,9 @@ function ReservationDialog({
   >(null);
   // Only filled when the shop lets customers pick a worker.
   const [workers, setWorkers] = useState<PublicWorker[]>([]);
-  // "" = any worker.
+  // "" = none picked yet. Picking is a must while the shop shows workers.
   const [workerId, setWorkerId] = useState("");
+  const [workerError, setWorkerError] = useState(false);
   const [nameError, setNameError] = useState(false);
   const lookupSeq = useRef(0);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -120,6 +121,8 @@ function ReservationDialog({
   const found = lookup.phase === "found";
   const isNew = lookup.phase === "not_found";
   const nameDisabled = !isNew;
+  const needsWorker = workers.length > 0;
+  const workerName = workers.find((w) => w.id === workerId)?.name ?? "";
   const canSubmit =
     !submitting &&
     result !== "success" &&
@@ -128,6 +131,10 @@ function ReservationDialog({
   const handleSubmit = async () => {
     if (isNew && !name.trim()) {
       setNameError(true);
+      return;
+    }
+    if (needsWorker && !workerId) {
+      setWorkerError(true);
       return;
     }
     setSubmitting(true);
@@ -150,6 +157,9 @@ function ReservationDialog({
     } else if (res.error === "slot_fully_booked") {
       setResult("slot_booked");
       onAvailabilityChanged?.();
+    } else if (res.error === "worker_required") {
+      setWorkerError(true);
+      getShopWorkers(shopId).then(setWorkers);
     } else if (res.error === "invalid_worker") {
       setResult("worker");
       setWorkerId("");
@@ -196,6 +206,19 @@ function ReservationDialog({
           </button>
         </div>
 
+        {result === "success" ? (
+          <BookingSuccess
+            title={ui.modalSuccess}
+            rows={[
+              { label: ui.modalSummaryDay, value: dayText },
+              { label: ui.modalSummaryTime, value: timeText },
+              ...(workerName ? [{ label: ui.modalSummaryWorker, value: workerName }] : []),
+            ]}
+            closeLabel={ui.modalClose}
+            onClose={onClose}
+          />
+        ) : (
+        <>
         {/* Booking summary */}
         <dl className="mt-5 space-y-2.5 rounded-2xl bg-gray-50 p-4 text-sm">
           <div className="flex justify-between gap-3">
@@ -288,25 +311,31 @@ function ReservationDialog({
           ) : null}
         </div>
 
-        {/* Worker (optional) — only when the shop allows picking one. */}
-        {workers.length > 0 ? (
+        {/* Worker (required) — only when the shop allows picking one. */}
+        {needsWorker ? (
           <div className="mt-4">
-            <p className="mb-2 text-sm font-semibold">{ui.modalWorkerLabel}</p>
+            <p className="mb-2 text-sm font-semibold">
+              {ui.modalWorkerLabel} <span className="text-red-500">*</span>
+            </p>
             <div className="flex flex-wrap gap-2">
-              {[{ id: "", name: ui.modalAnyWorker }, ...workers].map((worker) => {
+              {workers.map((worker) => {
                 const selected = workerId === worker.id;
                 return (
                   <button
-                    key={worker.id || "any"}
+                    key={worker.id}
                     type="button"
-                    onClick={() => setWorkerId(worker.id)}
+                    onClick={() => {
+                      setWorkerId(worker.id);
+                      setWorkerError(false);
+                    }}
                     aria-pressed={selected}
-                    disabled={result === "success"}
                     className={cn(
                       "rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
                       selected
                         ? "border-gray-900 bg-gray-900 text-white"
-                        : "border-gray-200 text-gray-700 hover:bg-gray-50",
+                        : workerError
+                          ? "border-red-400 text-gray-700 hover:bg-gray-50"
+                          : "border-gray-200 text-gray-700 hover:bg-gray-50",
                     )}
                   >
                     {worker.name}
@@ -314,15 +343,14 @@ function ReservationDialog({
                 );
               })}
             </div>
+            {workerError ? (
+              <p className="mt-1.5 text-xs text-red-500">{ui.modalWorkerRequired}</p>
+            ) : null}
           </div>
         ) : null}
 
         {/* Result feedback */}
-        {result === "success" ? (
-          <p className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
-            {ui.modalSuccess}
-          </p>
-        ) : result === "error" ? (
+        {result === "error" ? (
           <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             {ui.modalError}
           </p>
@@ -341,15 +369,7 @@ function ReservationDialog({
         ) : null}
 
         <div className="mt-5 flex gap-3">
-          {result === "success" ? (
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-11 flex-1 rounded-full bg-gray-900 text-sm font-semibold text-white transition-colors hover:bg-gray-800"
-            >
-              {ui.modalClose}
-            </button>
-          ) : (
+          {(
             <>
               <button
                 type="button"
@@ -369,7 +389,88 @@ function ReservationDialog({
             </>
           )}
         </div>
+        </>
+        )}
       </div>
+    </div>
+  );
+}
+
+const CONFETTI = [
+  { x: -70, y: -50, color: "#22c55e", delay: 0 },
+  { x: 72, y: -44, color: "#f59e0b", delay: 40 },
+  { x: -58, y: 40, color: "#3b82f6", delay: 80 },
+  { x: 64, y: 46, color: "#ec4899", delay: 20 },
+  { x: 0, y: -78, color: "#a855f7", delay: 60 },
+  { x: -86, y: -4, color: "#f59e0b", delay: 100 },
+  { x: 88, y: 2, color: "#22c55e", delay: 120 },
+  { x: 8, y: 76, color: "#3b82f6", delay: 50 },
+];
+
+/** Booked: a green tick that pops and draws itself, a ring, a few confetti dots, then the summary. */
+function BookingSuccess({
+  title,
+  rows,
+  closeLabel,
+  onClose,
+}: {
+  title: string;
+  rows: { label: string; value: string }[];
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="mt-4 flex flex-col items-center text-center" role="status" aria-live="polite">
+      <div className="relative flex h-28 w-28 items-center justify-center">
+        <span className="booking-ring absolute inset-0 rounded-full bg-green-400/40" aria-hidden />
+        {CONFETTI.map((c, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="booking-confetti absolute h-2.5 w-2.5 rounded-full"
+            style={
+              {
+                backgroundColor: c.color,
+                "--x": `${c.x}px`,
+                "--y": `${c.y}px`,
+                animationDelay: `${250 + c.delay}ms`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+        <span className="booking-pop relative flex h-24 w-24 items-center justify-center rounded-full bg-green-500 shadow-lg shadow-green-500/30">
+          <svg viewBox="0 0 52 52" className="h-14 w-14" fill="none" aria-hidden>
+            <path
+              className="booking-check"
+              d="M14 27l8 8 16-17"
+              stroke="white"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </div>
+
+      <p className="booking-rise mt-4 text-lg font-bold text-green-700">{title}</p>
+
+      <dl className="booking-rise mt-4 w-full space-y-2.5 rounded-2xl bg-green-50 p-4 text-sm" style={{ animationDelay: "650ms" }}>
+        {rows.map((row) => (
+          <div key={row.label} className="flex justify-between gap-3">
+            <dt className="font-medium text-gray-500">{row.label}</dt>
+            <dd className="text-end font-semibold">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="booking-rise mt-5 h-11 w-full rounded-full bg-gray-900 text-sm font-semibold text-white transition-colors hover:bg-gray-800"
+        style={{ animationDelay: "750ms" }}
+      >
+        {closeLabel}
+      </button>
     </div>
   );
 }

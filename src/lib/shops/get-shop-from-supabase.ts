@@ -56,6 +56,8 @@ type CategoryRow = {
   id: number;
   title: string;
   description: string | null;
+  /** "foreign" = foreign cashier only, never on the website. */
+  cashier_type?: string | null;
   /** Position set from the platform (see category_sort_order migration). */
   sort_order?: number | null;
   /** Soft-deleted from the platform (see soft_delete migration). */
@@ -661,17 +663,23 @@ async function fetchShopWebsite(
     const features = parseFeatures(shop.features);
     // Hidden from the website by the shop (the cashier still shows them).
     const hidden = parseHidden(config.hidden);
+    // Foreign categories and their services stay on the foreign cashier.
+    const isForeignCategory = (category: CategoryRow) =>
+      features?.["foreign-cashier"] === true && category.cashier_type === "foreign";
+    const allCategories = (categoriesResult.data ?? []) as CategoryRow[];
+    const foreignCategoryIds = new Set(allCategories.filter(isForeignCategory).map((c) => c.id));
     const liveServices = ((servicesResult.data ?? []) as ServiceRow[]).filter(
-      (service) => service.is_deleted !== true,
+      (service) => service.is_deleted !== true && !foreignCategoryIds.has(service.category_id),
     );
     const services = orderServices(
       liveServices.filter((service) => !hidden.services.has(String(service.id))),
       features,
     );
     const categories = orderCategories(
-      ((categoriesResult.data ?? []) as CategoryRow[]).filter(
+      allCategories.filter(
         (category) =>
           category.is_deleted !== true &&
+          !isForeignCategory(category) &&
           !hidden.categories.has(String(category.id)) &&
           // A category whose services were all hidden would show up empty.
           (services.some((service) => service.category_id === category.id) ||

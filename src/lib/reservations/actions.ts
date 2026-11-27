@@ -146,6 +146,7 @@ export type CreateReservationResult =
         | "duplicate_daily_reservation"
         | "slot_fully_booked"
         | "invalid_worker"
+        | "worker_required"
         | "save_failed";
     };
 
@@ -161,6 +162,11 @@ export async function createReservation(
   const name = input.name.trim();
   if (!DATE_PATTERN.test(input.date) || !TIME_PATTERN.test(input.time)) {
     return { ok: false, error: "invalid_slot" };
+  }
+
+  // While the shop lets customers pick a worker, picking one is a must.
+  if (!input.workerId && (await getShopWorkers(input.shopId)).length > 0) {
+    return { ok: false, error: "worker_required" };
   }
 
   const supabase = await createClient();
