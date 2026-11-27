@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import type { Locale } from "@/lib/i18n";
 import { getBarberUi } from "@/themes/barber/ui";
@@ -64,18 +64,34 @@ function ReservationDialog({
   const [workerError, setWorkerError] = useState(false);
   const [nameError, setNameError] = useState(false);
   const lookupSeq = useRef(0);
+  // The page reloads the booked times only when the window is closed: a
+  // reload right away can make the picked time "full" and the page would
+  // remove this window before the client sees the success screen.
+  const refreshOnClose = useRef(false);
+  const handleClose = useCallback(() => {
+    if (refreshOnClose.current) {
+      refreshOnClose.current = false;
+      onAvailabilityChanged?.();
+    }
+    onClose();
+  }, [onClose, onAvailabilityChanged]);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handleClose]);
+
+  // Stop a phone lookup still waiting when the window goes away.
+  useEffect(
+    () => () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    };
-  }, [onClose]);
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -151,12 +167,12 @@ function ReservationDialog({
     setSubmitting(false);
     if (res.ok) {
       setResult("success");
-      onAvailabilityChanged?.();
+      refreshOnClose.current = true;
     } else if (res.error === "duplicate_daily_reservation") {
       setResult("duplicate");
     } else if (res.error === "slot_fully_booked") {
       setResult("slot_booked");
-      onAvailabilityChanged?.();
+      refreshOnClose.current = true;
     } else if (res.error === "worker_required") {
       setWorkerError(true);
       getShopWorkers(shopId).then(setWorkers);
@@ -179,7 +195,7 @@ function ReservationDialog({
       <button
         type="button"
         aria-label={ui.modalClose}
-        onClick={onClose}
+        onClick={handleClose}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
       />
 
@@ -191,7 +207,7 @@ function ReservationDialog({
           <h2 className="text-lg font-bold">{ui.modalTitle}</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label={ui.modalClose}
             className="rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
           >
@@ -215,7 +231,7 @@ function ReservationDialog({
               ...(workerName ? [{ label: ui.modalSummaryWorker, value: workerName }] : []),
             ]}
             closeLabel={ui.modalClose}
-            onClose={onClose}
+            onClose={handleClose}
           />
         ) : (
         <>
@@ -373,7 +389,7 @@ function ReservationDialog({
             <>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="h-11 flex-1 rounded-full border border-gray-200 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-50"
               >
                 {ui.modalCancel}
