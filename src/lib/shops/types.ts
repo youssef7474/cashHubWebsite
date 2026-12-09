@@ -29,6 +29,8 @@ export type ShopService = {
   name: LocalizedString;
   description: LocalizedString;
   price: LocalizedString;
+  /** The price as a number (for the booking total); missing = no price. */
+  amount?: number;
 };
 
 export type ShopServiceCategory = {
@@ -129,6 +131,8 @@ export type ShopWebsiteData = {
    * popup (shop_website_configs.service_choice).
    */
   serviceChoice?: boolean;
+  /** Currency label for prices, e.g. { ar: "ج.م", en: "EGP" }. */
+  currency?: LocalizedString;
 };
 
 export function pickLocale(value: LocalizedString, locale: Locale): string {

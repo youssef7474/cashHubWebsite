@@ -543,6 +543,7 @@ function mapCategories(
           ar: `${service.price} ${currency.ar}`,
           en: `${service.price} ${currency.en}`,
         },
+        ...(Number.isFinite(Number(service.price)) ? { amount: Number(service.price) } : {}),
       })),
   }));
 }
@@ -714,6 +715,7 @@ async function fetchShopWebsite(
       ),
       rules: parseRules(shop.rules),
       serviceChoice: config.service_choice === true,
+      currency: shopCurrency(shop),
       templateId: templateId(config?.theme),
       languageMode: languageMode(config?.language_mode),
       audience: audienceFromType(shop.type),

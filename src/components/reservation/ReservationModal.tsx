@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import type { Locale } from "@/lib/i18n";
-import type { ShopService } from "@/lib/shops/types";
+import type { LocalizedString, ShopServiceCategory } from "@/lib/shops/types";
+import { formatPrice } from "@/lib/pricing";
 import { getBarberUi } from "@/themes/barber/ui";
 import {
   createReservation,
@@ -33,10 +34,13 @@ export type ReservationModalProps = {
   /** 24-hour HH:MM slot value. */
   time24: string;
   /**
-   * Services the customer may pick (one or more, optional). Only passed while
-   * the shop has "customer picks the service" on; empty/undefined = no picker.
+   * Categories with their services the customer may pick (one or more,
+   * optional). Only passed while the shop has "customer picks the service" on;
+   * empty/undefined = no picker.
    */
-  services?: ShopService[];
+  serviceCategories?: ShopServiceCategory[];
+  /** Currency label for the prices and the total. */
+  currency?: LocalizedString;
 };
 
 export function ReservationModal(props: ReservationModalProps) {
@@ -54,7 +58,8 @@ function ReservationDialog({
   dateISO,
   timeText,
   time24,
-  services = [],
+  serviceCategories = [],
+  currency,
 }: ReservationModalProps) {
   const ui = getBarberUi(locale);
   const [phone, setPhone] = useState("");
@@ -71,6 +76,10 @@ function ReservationDialog({
   const [workerError, setWorkerError] = useState(false);
   // Ids of the services the customer ticked (optional, any number).
   const [serviceIds, setServiceIds] = useState<string[]>([]);
+  // Categories that have services; the open one shows its services.
+  const categories = serviceCategories.filter((category) => category.services.length > 0);
+  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
+  const openCategory = categories.find((category) => category.id === categoryId) ?? categories[0];
   const [nameError, setNameError] = useState(false);
   const lookupSeq = useRef(0);
   // The page reloads the booked times only when the window is closed: a
@@ -148,10 +157,23 @@ function ReservationDialog({
   const nameDisabled = !isNew;
   const needsWorker = workers.length > 0;
   const workerName = workers.find((w) => w.id === workerId)?.name ?? "";
-  const pickedServices = services.filter((service) => serviceIds.includes(service.id));
+  const serviceName = (name: LocalizedString) => name[locale] || name.ar || name.en;
+  const pickedServices = categories
+    .flatMap((category) => category.services)
+    .filter((service) => serviceIds.includes(service.id));
   const pickedServicesText = pickedServices
-    .map((service) => service.name[locale] || service.name.ar || service.name.en)
+    .map((service) => serviceName(service.name))
     .join(locale === "ar" ? "، " : ", ");
+  // Total of the picked services that have a price (special services have none).
+  const pricedPicks = pickedServices.filter((service) => typeof service.amount === "number");
+  const totalAmount = pricedPicks.reduce((sum, service) => sum + (service.amount ?? 0), 0);
+  const currencyText = currency ? currency[locale] || currency.ar : "";
+  const moneyText = (value: number) => `${formatPrice(value)} ${currencyText}`.trim();
+  const totalText = pricedPicks.length > 0 ? moneyText(totalAmount) : "";
+  const pickedInCategory = (id: string) =>
+    categories
+      .find((category) => category.id === id)
+      ?.services.filter((service) => serviceIds.includes(service.id)).length ?? 0;
   const toggleService = (id: string) =>
     setServiceIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   const canSubmit =
@@ -252,6 +274,7 @@ function ReservationDialog({
               ...(pickedServicesText
                 ? [{ label: ui.modalSummaryServices, value: pickedServicesText }]
                 : []),
+              ...(totalText ? [{ label: ui.modalServicesTotal, value: totalText }] : []),
             ]}
             closeLabel={ui.modalClose}
             onClose={handleClose}
@@ -388,16 +411,55 @@ function ReservationDialog({
           </div>
         ) : null}
 
-        {/* Services (optional, one or more) — only when the shop allows picking them. */}
-        {services.length > 0 ? (
-          <div className="mt-4">
-            <p className="text-sm font-semibold">
-              {ui.modalServicesLabel}{" "}
+        {/* Services (optional, one or more) — only when the shop allows picking them.
+            Pick a category, then tick its services; the total adds them up. */}
+        {categories.length > 0 && openCategory ? (
+          <div className="mt-5">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+              <span>{ui.modalServicesLabel}</span>
               <span className="font-normal text-gray-500">{ui.modalServicesOptional}</span>
             </p>
-            <p className="mb-2 text-xs text-gray-500">{ui.modalServicesHint}</p>
-            <div className="flex flex-wrap gap-2">
-              {services.map((service) => {
+            <p className="mt-1.5 mb-3 text-xs text-gray-500">{ui.modalServicesHint}</p>
+
+            {/* Categories */}
+            {categories.length > 1 ? (
+              <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">
+                {categories.map((category) => {
+                  const active = category.id === openCategory.id;
+                  const count = pickedInCategory(category.id);
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() => setCategoryId(category.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                        active
+                          ? "border-gray-900 bg-gray-900 text-white"
+                          : "border-gray-200 text-gray-700 hover:bg-gray-50",
+                      )}
+                    >
+                      {serviceName(category.name) || ui.modalServicesLabel}
+                      {count > 0 ? (
+                        <span
+                          className={cn(
+                            "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold",
+                            active ? "bg-white text-gray-900" : "bg-gray-900 text-white",
+                          )}
+                        >
+                          {count}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {/* Services of the open category, with their prices */}
+            <div className="space-y-2">
+              {openCategory.services.map((service) => {
                 const selected = serviceIds.includes(service.id);
                 return (
                   <button
@@ -406,28 +468,57 @@ function ReservationDialog({
                     onClick={() => toggleService(service.id)}
                     aria-pressed={selected}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                      "flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-start transition-colors",
                       selected
-                        ? "border-gray-900 bg-gray-900 text-white"
-                        : "border-gray-200 text-gray-700 hover:bg-gray-50",
+                        ? "border-gray-900 bg-gray-50"
+                        : "border-gray-200 hover:bg-gray-50",
                     )}
                   >
-                    {selected ? (
-                      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden>
-                        <path
-                          d="M5 10.5l3.2 3.2L15 7"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
+                        selected ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300",
+                      )}
+                      aria-hidden
+                    >
+                      {selected ? (
+                        <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                          <path
+                            d="M5 10.5l3.2 3.2L15 7"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      ) : null}
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm font-semibold">
+                      {serviceName(service.name)}
+                    </span>
+                    {typeof service.amount === "number" ? (
+                      <span className="shrink-0 text-sm font-bold" dir="ltr">
+                        {moneyText(service.amount)}
+                      </span>
                     ) : null}
-                    {service.name[locale] || service.name.ar || service.name.en}
                   </button>
                 );
               })}
             </div>
+
+            {/* Total of the picked services */}
+            {pickedServices.length > 0 ? (
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-gray-900 px-4 py-3 text-white">
+                <span className="text-sm font-semibold">
+                  {ui.modalServicesTotal} ({pickedServices.length})
+                </span>
+                {totalText ? (
+                  <span className="text-base font-bold" dir="ltr">
+                    {totalText}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
