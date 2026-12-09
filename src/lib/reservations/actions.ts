@@ -133,7 +133,14 @@ export type CreateReservationInput = {
   time: string;
   /** Worker the customer picked; empty = any worker. */
   workerId?: string | null;
+  /**
+   * Services the customer picked (optional, only while the shop has
+   * service_choice on). The name is what the platform shows on the booking.
+   */
+  services?: PickedService[];
 };
+
+export type PickedService = { id: string; name: string };
 
 export type CreateReservationResult =
   | { ok: true }
@@ -169,6 +176,14 @@ export async function createReservation(
     return { ok: false, error: "worker_required" };
   }
 
+  const services = (input.services ?? [])
+    .map((service) => ({
+      id: String(service.id ?? "").slice(0, 80),
+      name: String(service.name ?? "").trim().slice(0, 120),
+    }))
+    .filter((service) => service.name)
+    .slice(0, 20);
+
   const supabase = await createClient();
   const args = {
     p_shop_id: input.shopId,
@@ -178,13 +193,21 @@ export async function createReservation(
     p_time: input.time,
     p_client_id: input.clientId ?? null,
   };
-  // With a picked worker the booking goes through the worker-aware function.
-  const { error } = input.workerId
-    ? await supabase.rpc("create_website_reservation_with_worker", {
-        ...args,
-        p_worker_id: input.workerId,
-      })
-    : await supabase.rpc("create_website_reservation", args);
+  // Picked services go through the services-aware function (it also takes
+  // the worker); a picked worker alone through the worker-aware one.
+  const { error } =
+    services.length > 0
+      ? await supabase.rpc("create_website_reservation_with_services", {
+          ...args,
+          p_worker_id: input.workerId || null,
+          p_services: services,
+        })
+      : input.workerId
+        ? await supabase.rpc("create_website_reservation_with_worker", {
+            ...args,
+            p_worker_id: input.workerId,
+          })
+        : await supabase.rpc("create_website_reservation", args);
 
   if (error) {
     console.error("[reservations] reservation create failed:", error);

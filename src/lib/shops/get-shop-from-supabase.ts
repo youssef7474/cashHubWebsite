@@ -128,6 +128,8 @@ type WebsiteConfigRow = {
   special_services?: unknown;
   /** Show only special_services instead of the shop's real services. */
   special_services_only?: boolean | null;
+  /** Customer picks services when booking (platform's website_service_choice migration). */
+  service_choice?: boolean | null;
 };
 
 type WebsiteHidden = {
@@ -711,6 +713,7 @@ async function fetchShopWebsite(
         (method) => !hidden.paymentMethods.has(method),
       ),
       rules: parseRules(shop.rules),
+      serviceChoice: config.service_choice === true,
       templateId: templateId(config?.theme),
       languageMode: languageMode(config?.language_mode),
       audience: audienceFromType(shop.type),

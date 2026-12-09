@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import type { Locale } from "@/lib/i18n";
+import type { ShopService } from "@/lib/shops/types";
 import { getBarberUi } from "@/themes/barber/ui";
 import {
   createReservation,
@@ -31,6 +32,11 @@ export type ReservationModalProps = {
   timeText: string;
   /** 24-hour HH:MM slot value. */
   time24: string;
+  /**
+   * Services the customer may pick (one or more, optional). Only passed while
+   * the shop has "customer picks the service" on; empty/undefined = no picker.
+   */
+  services?: ShopService[];
 };
 
 export function ReservationModal(props: ReservationModalProps) {
@@ -48,6 +54,7 @@ function ReservationDialog({
   dateISO,
   timeText,
   time24,
+  services = [],
 }: ReservationModalProps) {
   const ui = getBarberUi(locale);
   const [phone, setPhone] = useState("");
@@ -62,6 +69,8 @@ function ReservationDialog({
   // "" = none picked yet. Picking is a must while the shop shows workers.
   const [workerId, setWorkerId] = useState("");
   const [workerError, setWorkerError] = useState(false);
+  // Ids of the services the customer ticked (optional, any number).
+  const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [nameError, setNameError] = useState(false);
   const lookupSeq = useRef(0);
   // The page reloads the booked times only when the window is closed: a
@@ -139,6 +148,12 @@ function ReservationDialog({
   const nameDisabled = !isNew;
   const needsWorker = workers.length > 0;
   const workerName = workers.find((w) => w.id === workerId)?.name ?? "";
+  const pickedServices = services.filter((service) => serviceIds.includes(service.id));
+  const pickedServicesText = pickedServices
+    .map((service) => service.name[locale] || service.name.ar || service.name.en)
+    .join(locale === "ar" ? "، " : ", ");
+  const toggleService = (id: string) =>
+    setServiceIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   const canSubmit =
     !submitting &&
     result !== "success" &&
@@ -163,6 +178,11 @@ function ReservationDialog({
       date: dateISO,
       time: time24,
       workerId: workerId || null,
+      // The shop reads its bookings in Arabic, so the Arabic name is saved.
+      services: pickedServices.map((service) => ({
+        id: service.id,
+        name: service.name.ar || service.name.en,
+      })),
     });
     setSubmitting(false);
     if (res.ok) {
@@ -229,6 +249,9 @@ function ReservationDialog({
               { label: ui.modalSummaryDay, value: dayText },
               { label: ui.modalSummaryTime, value: timeText },
               ...(workerName ? [{ label: ui.modalSummaryWorker, value: workerName }] : []),
+              ...(pickedServicesText
+                ? [{ label: ui.modalSummaryServices, value: pickedServicesText }]
+                : []),
             ]}
             closeLabel={ui.modalClose}
             onClose={handleClose}
@@ -362,6 +385,49 @@ function ReservationDialog({
             {workerError ? (
               <p className="mt-1.5 text-xs text-red-500">{ui.modalWorkerRequired}</p>
             ) : null}
+          </div>
+        ) : null}
+
+        {/* Services (optional, one or more) — only when the shop allows picking them. */}
+        {services.length > 0 ? (
+          <div className="mt-4">
+            <p className="text-sm font-semibold">
+              {ui.modalServicesLabel}{" "}
+              <span className="font-normal text-gray-500">{ui.modalServicesOptional}</span>
+            </p>
+            <p className="mb-2 text-xs text-gray-500">{ui.modalServicesHint}</p>
+            <div className="flex flex-wrap gap-2">
+              {services.map((service) => {
+                const selected = serviceIds.includes(service.id);
+                return (
+                  <button
+                    key={service.id}
+                    type="button"
+                    onClick={() => toggleService(service.id)}
+                    aria-pressed={selected}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                      selected
+                        ? "border-gray-900 bg-gray-900 text-white"
+                        : "border-gray-200 text-gray-700 hover:bg-gray-50",
+                    )}
+                  >
+                    {selected ? (
+                      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden>
+                        <path
+                          d="M5 10.5l3.2 3.2L15 7"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : null}
+                    {service.name[locale] || service.name.ar || service.name.en}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : null}
 

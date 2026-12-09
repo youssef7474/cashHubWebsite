@@ -5,7 +5,7 @@ import { useLocale } from "@/providers/LocaleProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/utils/cn";
 import type { ShopWebsiteData } from "@/lib/shops/types";
-import { isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
+import { flattenServices, isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
 import { ShopPaymentMethods } from "@/components/shop/ShopPaymentMethods";
 import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
@@ -269,6 +269,7 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
+          services={shop.serviceChoice ? flattenServices(shop) : undefined}
         />
       ) : null}
     </section>

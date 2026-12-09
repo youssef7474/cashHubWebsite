@@ -124,6 +124,11 @@ export type ShopWebsiteData = {
   seo: ShopSeo;
   /** Rules / terms bullet points (shops.rules), shown on the rules page. */
   rules?: string[];
+  /**
+   * The customer may pick services (one or more, optional) in the booking
+   * popup (shop_website_configs.service_choice).
+   */
+  serviceChoice?: boolean;
 };
 
 export function pickLocale(value: LocalizedString, locale: Locale): string {
