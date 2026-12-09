@@ -423,7 +423,7 @@ function ReservationDialog({
 
             {/* Categories */}
             {categories.length > 1 ? (
-              <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">
+              <div className="mb-3 flex flex-wrap gap-2">
                 {categories.map((category) => {
                   const active = category.id === openCategory.id;
                   const count = pickedInCategory(category.id);
