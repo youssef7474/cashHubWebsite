@@ -243,9 +243,10 @@ function ReservationDialog({
 
       <div
         dir={locale === "ar" ? "rtl" : "ltr"}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 text-gray-900 shadow-2xl sm:p-7"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white text-gray-900 shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-4">
+        {/* Top: stays in place while the middle scrolls. */}
+        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-7 sm:pt-7">
           <h2 className="text-lg font-bold">{ui.modalTitle}</h2>
           <button
             type="button"
@@ -264,6 +265,8 @@ function ReservationDialog({
           </button>
         </div>
 
+        {/* Middle: the only part that scrolls, with a thin scrollbar. */}
+        <div className="booking-modal-scroll min-h-0 flex-1 overflow-y-auto px-6 pb-6 sm:px-7">
         {result === "success" ? (
           <BookingSuccess
             title={ui.modalSuccess}
@@ -282,7 +285,7 @@ function ReservationDialog({
         ) : (
         <>
         {/* Booking summary */}
-        <dl className="mt-5 space-y-2.5 rounded-2xl bg-gray-50 p-4 text-sm">
+        <dl className="space-y-2.5 rounded-2xl bg-gray-50 p-4 text-sm">
           <div className="flex justify-between gap-3">
             <dt className="font-medium text-gray-500">{ui.modalSummaryDay}</dt>
             <dd className="text-end font-semibold">{dayText}</dd>
@@ -521,27 +524,32 @@ function ReservationDialog({
             ) : null}
           </div>
         ) : null}
+        </>
+        )}
+        </div>
 
-        {/* Result feedback */}
+        {/* Bottom: messages and buttons stay in place while the middle scrolls. */}
+        {result !== "success" ? (
+        <div className="shrink-0 border-t border-gray-100 px-6 pb-6 pt-4 sm:px-7">
         {result === "error" ? (
-          <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+          <p className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
             {ui.modalError}
           </p>
         ) : result === "duplicate" ? (
-          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
+          <p className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
             {ui.modalDuplicateReservation}
           </p>
         ) : result === "slot_booked" ? (
-          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
+          <p className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
             {ui.modalSlotFullyBooked}
           </p>
         ) : result === "worker" ? (
-          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
+          <p className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
             {ui.modalWorkerUnavailable}
           </p>
         ) : null}
 
-        <div className="mt-5 flex gap-3">
+        <div className="flex gap-3">
           {(
             <>
               <button
@@ -562,8 +570,8 @@ function ReservationDialog({
             </>
           )}
         </div>
-        </>
-        )}
+        </div>
+        ) : null}
       </div>
     </div>
   );

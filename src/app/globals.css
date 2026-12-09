@@ -221,3 +221,24 @@ html[lang="ar"] body {
   .booking-ring, .booking-confetti { opacity: 0; }
   .booking-check { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Booking popup: thin, soft scrollbar that sits inside the rounded box. */
+.booking-modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(209 213 219) transparent;
+  overscroll-behavior: contain;
+}
+.booking-modal-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.booking-modal-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 4px;
+}
+.booking-modal-scroll::-webkit-scrollbar-thumb {
+  background: rgb(209 213 219);
+  border-radius: 9999px;
+}
+.booking-modal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(156 163 175);
+}
