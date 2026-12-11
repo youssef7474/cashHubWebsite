@@ -12,6 +12,12 @@ import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
+import {
   getBarberUi,
   getBookingDayOffset,
   getBookingDayOptions,
@@ -50,6 +56,8 @@ export function FleurBooking({ shop }: FleurBookingProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks services right on the list (shop.serviceChoice).
+  const picks = useServicePicks(shop, canBook);
 
   const activeCategory =
     shop.categories.find((c) => c.id === categoryId) ?? shop.categories[0];
@@ -126,7 +134,7 @@ export function FleurBooking({ shop }: FleurBookingProps) {
             <Reveal delay={80}>
               <div className="mt-2 py-3">
                 <p className="text-[0.65rem] font-semibold tracking-[0.22em] text-[var(--fleur-muted)] uppercase">
-                  {ui.pickServiceHint}
+                  {picks.enabled ? ui.pickServicesTapHint : ui.pickServiceHint}
                 </p>
               </div>
             </Reveal>
@@ -136,7 +144,21 @@ export function FleurBooking({ shop }: FleurBookingProps) {
                 return (
                   <Reveal key={service.id} delay={Math.min(index * 40, 200)}>
                     <li>
-                      <article className="flex w-full items-start rounded-2xl border border-[var(--fleur-line)] bg-[var(--fleur-panel)] p-5 text-start sm:p-6">
+                      <PickRow
+                        picks={picks}
+                        serviceId={service.id}
+                        as="article"
+                        className="flex w-full items-start gap-4 rounded-2xl border border-[var(--fleur-line)] bg-[var(--fleur-panel)] p-5 text-start sm:p-6"
+                        pickableClassName="hover:border-[var(--fleur-rose)]/60"
+                        pickedClassName="border-[var(--fleur-rose)] ring-1 ring-[var(--fleur-rose)] hover:border-[var(--fleur-rose)]"
+                      >
+                        {picks.enabled ? (
+                          <PickCheck
+                                  checked={picks.isPicked(service.id)}
+                                  className="mt-1 border-[var(--fleur-line)]"
+                                  checkedClassName="border-[var(--fleur-rose)] bg-[var(--fleur-rose)] text-white"
+                                />
+                        ) : null}
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                             <span className="fleur-display text-xl text-[var(--fleur-plum)] sm:text-2xl">
@@ -152,12 +174,19 @@ export function FleurBooking({ shop }: FleurBookingProps) {
                             {pickLocale(service.description, locale)}
                           </span>
                         </span>
-                      </article>
+                      </PickRow>
                     </li>
                   </Reveal>
                 );
               })}
             </ul>
+
+            <PickedServicesBar
+                picks={picks}
+                locale={locale}
+                currency={shop.currency}
+                className="bg-[var(--fleur-plum)] text-white"
+              />
 
             <Reveal delay={120}>
               <ShopPaymentMethods shop={shop} variant="fleur" className="mt-8" />
@@ -286,7 +315,7 @@ export function FleurBooking({ shop }: FleurBookingProps) {
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
-          serviceCategories={shop.serviceChoice ? shop.categories : undefined}
+          pickedServices={picks.picked}
           currency={shop.currency}
         />
       ) : null}

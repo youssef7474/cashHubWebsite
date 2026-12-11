@@ -12,6 +12,12 @@ import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
+import {
   getBarberUi,
   getBookingDayOffset,
   getBookingDayOptions,
@@ -51,6 +57,8 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks services right on the list (shop.serviceChoice).
+  const picks = useServicePicks(shop, canBook);
 
   const activeCategory =
     shop.categories.find((c) => c.id === categoryId) ?? shop.categories[0];
@@ -129,7 +137,7 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
           >
             <div className="mb-4">
               <p className="text-[0.65rem] font-bold tracking-[0.18em] text-[var(--ko-muted)] uppercase">
-                {ui.pickServiceHint}
+                {picks.enabled ? ui.pickServicesTapHint : ui.pickServiceHint}
               </p>
             </div>
 
@@ -147,12 +155,28 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
                     className="h-full"
                   >
                     <li className="h-full">
-                      <article className="relative flex h-full min-h-[9.5rem] w-full flex-col gap-2 border border-[var(--ko-line)] bg-[var(--ko-panel)]/60 p-4 text-start">
+                      <PickRow
+                        picks={picks}
+                        serviceId={service.id}
+                        as="article"
+                        className="relative flex h-full min-h-[9.5rem] w-full flex-col gap-2 border border-[var(--ko-line)] bg-[var(--ko-panel)]/60 p-4 text-start"
+                        pickableClassName="hover:border-[var(--ko-gold)]/60"
+                        pickedClassName="border-[var(--ko-gold)] bg-[var(--ko-gold)]/10 hover:border-[var(--ko-gold)]"
+                      >
                         <span className="kickoff-display absolute end-3 top-2 text-3xl text-[var(--ko-white)]/10">
                           {String(index + 10)}
                         </span>
-                        <span className="font-bold text-[var(--ko-white)]">
-                          {pickLocale(service.name, locale)}
+                        <span className="flex items-center gap-2.5 pe-10">
+                          {picks.enabled ? (
+                            <PickCheck
+                                  checked={picks.isPicked(service.id)}
+                                  className="border-[var(--ko-line)]"
+                                  checkedClassName="border-[var(--ko-gold)] bg-[var(--ko-gold)] text-black"
+                                />
+                          ) : null}
+                          <span className="font-bold text-[var(--ko-white)]">
+                            {pickLocale(service.name, locale)}
+                          </span>
                         </span>
                         <span className="flex-1 text-sm leading-relaxed text-[var(--ko-muted)]">
                           {pickLocale(service.description, locale)}
@@ -162,12 +186,19 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
                             {pickLocale(service.price, locale)}
                           </span>
                         ) : null}
-                      </article>
+                      </PickRow>
                     </li>
                   </Reveal>
                 );
               })}
             </ul>
+
+            <PickedServicesBar
+                picks={picks}
+                locale={locale}
+                currency={shop.currency}
+                className="rounded-none bg-[var(--ko-gold)] text-black"
+              />
 
             <Reveal delay={120}>
               <ShopPaymentMethods shop={shop} variant="kickoff" className="mt-8" />
@@ -309,7 +340,7 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
-          serviceCategories={shop.serviceChoice ? shop.categories : undefined}
+          pickedServices={picks.picked}
           currency={shop.currency}
         />
       ) : null}

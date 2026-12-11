@@ -14,6 +14,12 @@ import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
+import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
 import { ClockIcon } from "@/themes/barber/icons";
 import {
   getBarberUi,
@@ -52,6 +58,8 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks services right on the list (shop.serviceChoice).
+  const picks = useServicePicks(shop, canBook);
 
   const selectedDay = dayOptions.find(
     (d) => d.offset === dayOffset && d.isOpen,
@@ -111,7 +119,7 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
                   {ui.pickService}
                 </h3>
                 <span className="text-xs text-brand-500">
-                  {ui.pickServiceHint}
+                  {picks.enabled ? ui.pickServicesTapHint : ui.pickServiceHint}
                 </span>
               </div>
 
@@ -173,7 +181,20 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
                       {category.services.map((service) => {
                         return (
                           <li key={service.id}>
-                            <div className="flex w-full items-center gap-3 px-4 py-3.5 text-start">
+                            <PickRow
+                              picks={picks}
+                              serviceId={service.id}
+                              className="flex w-full items-center gap-3 px-4 py-3.5 text-start"
+                              pickableClassName="hover:bg-brand-900/60"
+                              pickedClassName="bg-accent-500/15 hover:bg-accent-500/15"
+                            >
+                              {picks.enabled ? (
+                                <PickCheck
+                                  checked={picks.isPicked(service.id)}
+                                  className="border-brand-600"
+                                  checkedClassName="border-accent-400 bg-accent-400 text-brand-950"
+                                />
+                              ) : null}
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold text-brand-50">
                                   {pickLocale(service.name, locale)}
@@ -187,7 +208,7 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
                                   {pickLocale(service.price, locale)}
                                 </span>
                               ) : null}
-                            </div>
+                            </PickRow>
                           </li>
                         );
                       })}
@@ -195,6 +216,13 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
                   </div>
                 ))}
               </div>
+
+              <PickedServicesBar
+                picks={picks}
+                locale={locale}
+                currency={shop.currency}
+                className="border border-accent-400/50 bg-brand-900 text-brand-50"
+              />
 
               <ShopPaymentMethods
                 shop={shop}
@@ -343,7 +371,7 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
-          serviceCategories={shop.serviceChoice ? shop.categories : undefined}
+          pickedServices={picks.picked}
           currency={shop.currency}
         />
       ) : null}

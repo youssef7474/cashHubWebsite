@@ -12,6 +12,12 @@ import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
+import {
   getBarberUi,
   getBookingDayOffset,
   getBookingDayOptions,
@@ -49,6 +55,8 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks services right on the list (shop.serviceChoice).
+  const picks = useServicePicks(shop, canBook);
 
   const activeCategory =
     shop.categories.find((c) => c.id === categoryId) ?? shop.categories[0];
@@ -127,7 +135,7 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
             <Reveal delay={80}>
               <div className="mt-2 py-4">
                 <p className="text-[0.65rem] font-semibold tracking-[0.22em] text-[var(--maison-muted)] uppercase">
-                  {ui.pickServiceHint}
+                  {picks.enabled ? ui.pickServicesTapHint : ui.pickServiceHint}
                 </p>
               </div>
             </Reveal>
@@ -137,7 +145,21 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
                 return (
                   <Reveal key={service.id} delay={Math.min(index * 40, 200)}>
                     <li>
-                      <article className="flex w-full items-baseline py-5 text-start text-[var(--maison-ivory)]">
+                      <PickRow
+                        picks={picks}
+                        serviceId={service.id}
+                        as="article"
+                        className="flex w-full items-baseline gap-4 py-5 text-start text-[var(--maison-ivory)]"
+                        pickableClassName="px-3 hover:bg-[var(--maison-champagne)]/5"
+                        pickedClassName="bg-[var(--maison-champagne)]/10 hover:bg-[var(--maison-champagne)]/10"
+                      >
+                        {picks.enabled ? (
+                          <PickCheck
+                                  checked={picks.isPicked(service.id)}
+                                  className="self-center rounded-none border-[var(--maison-line)]"
+                                  checkedClassName="border-[var(--maison-champagne)] bg-[var(--maison-champagne)] text-black"
+                                />
+                        ) : null}
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                             <span className="maison-display text-2xl sm:text-[1.75rem]">
@@ -153,12 +175,19 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
                             {pickLocale(service.description, locale)}
                           </span>
                         </span>
-                      </article>
+                      </PickRow>
                     </li>
                   </Reveal>
                 );
               })}
             </ul>
+
+            <PickedServicesBar
+                picks={picks}
+                locale={locale}
+                currency={shop.currency}
+                className="rounded-none border border-[var(--maison-champagne)] text-[var(--maison-champagne)]"
+              />
 
             <Reveal delay={120}>
               <ShopPaymentMethods shop={shop} variant="maison" className="mt-8" />
@@ -287,7 +316,7 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
-          serviceCategories={shop.serviceChoice ? shop.categories : undefined}
+          pickedServices={picks.picked}
           currency={shop.currency}
         />
       ) : null}
