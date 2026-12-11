@@ -10,8 +10,10 @@ import { ShopPaymentMethods } from "@/components/shop/ShopPaymentMethods";
 import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
+import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
   getBarberUi,
+  getBookingDayOffset,
   getBookingDayOptions,
   getDefaultBookingDayOffset,
   type BookingDayOffset,
@@ -30,9 +32,12 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
   const ui = getBarberUi(locale);
   const ko = getKickoffCopy(locale);
   const canBook = isShopReservationFeatureEnabled(shop);
+  // Booking calendar (shop.bookingCalendar): a day picked further than 3 days.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const calendarDate = shop.bookingCalendar ? pickedDate : null;
   const dayOptions = useMemo(
-    () => getBookingDayOptions(locale, shop.workingDays),
-    [locale, shop.workingDays],
+    () => getBookingDayOptions(locale, shop.workingDays, calendarDate),
+    [locale, shop.workingDays, calendarDate],
   );
   // No booking → no availability lookups.
   const bookingDates = useMemo(
@@ -216,6 +221,19 @@ export function KickoffLineup({ shop }: KickoffLineupProps) {
                       );
                     })}
                   </div>
+                  {shop.bookingCalendar ? (
+                    <BookingCalendarButton
+                      locale={locale}
+                      workingDays={shop.workingDays}
+                      value={calendarDate}
+                      className="border-[var(--ko-line)] text-[var(--ko-soft)] hover:border-[var(--ko-gold)]"
+                      onPick={(iso) => {
+                        setPickedDate(iso);
+                        setDayOffset(getBookingDayOffset(iso));
+                        setTimeId(null);
+                      }}
+                    />
+                  ) : null}
 
                   <p className="mt-7 text-[0.65rem] font-bold tracking-[0.2em] text-[var(--ko-muted)] uppercase">
                     {ui.pickTime}

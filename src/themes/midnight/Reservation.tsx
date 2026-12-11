@@ -13,9 +13,11 @@ import { ShopPaymentMethods } from "@/components/shop/ShopPaymentMethods";
 import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
+import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import { ClockIcon } from "@/themes/barber/icons";
 import {
   getBarberUi,
+  getBookingDayOffset,
   getBookingDayOptions,
   getDefaultBookingDayOffset,
   type BookingDayOffset,
@@ -29,9 +31,12 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
   const { locale } = useLocale();
   const ui = getBarberUi(locale);
   const canBook = isShopReservationFeatureEnabled(shop);
+  // Booking calendar (shop.bookingCalendar): a day picked further than 3 days.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const calendarDate = shop.bookingCalendar ? pickedDate : null;
   const dayOptions = useMemo(
-    () => getBookingDayOptions(locale, shop.workingDays),
-    [locale, shop.workingDays],
+    () => getBookingDayOptions(locale, shop.workingDays, calendarDate),
+    [locale, shop.workingDays, calendarDate],
   );
   // No booking → no availability lookups.
   const bookingDates = useMemo(
@@ -244,6 +249,19 @@ export function MidnightReservation({ shop }: MidnightReservationProps) {
                   );
                 })}
               </ul>
+              {shop.bookingCalendar ? (
+                <BookingCalendarButton
+                  locale={locale}
+                  workingDays={shop.workingDays}
+                  value={calendarDate}
+                  className="border-brand-800 bg-brand-900/40 text-white hover:border-brand-700"
+                  onPick={(iso) => {
+                    setPickedDate(iso);
+                    setDayOffset(getBookingDayOffset(iso));
+                    setTimeId(null);
+                  }}
+                />
+              ) : null}
             </div>
           </Reveal>
 

@@ -130,6 +130,8 @@ type WebsiteConfigRow = {
   special_services_only?: boolean | null;
   /** Customer picks services when booking (platform's website_service_choice migration). */
   service_choice?: boolean | null;
+  /** Calendar booking up to 2 months ahead (platform's website_booking_calendar migration). */
+  booking_calendar?: boolean | null;
 };
 
 type WebsiteHidden = {
@@ -715,6 +717,7 @@ async function fetchShopWebsite(
       ),
       rules: parseRules(shop.rules),
       serviceChoice: config.service_choice === true,
+      bookingCalendar: config.booking_calendar === true,
       currency: shopCurrency(shop),
       templateId: templateId(config?.theme),
       languageMode: languageMode(config?.language_mode),

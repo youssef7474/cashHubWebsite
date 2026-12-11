@@ -10,8 +10,10 @@ import { ShopPaymentMethods } from "@/components/shop/ShopPaymentMethods";
 import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
+import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
   getBarberUi,
+  getBookingDayOffset,
   getBookingDayOptions,
   getDefaultBookingDayOffset,
   type BookingDayOffset,
@@ -28,9 +30,12 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
   const { locale } = useLocale();
   const ui = getBarberUi(locale);
   const canBook = isShopReservationFeatureEnabled(shop);
+  // Booking calendar (shop.bookingCalendar): a day picked further than 3 days.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const calendarDate = shop.bookingCalendar ? pickedDate : null;
   const dayOptions = useMemo(
-    () => getBookingDayOptions(locale, shop.workingDays),
-    [locale, shop.workingDays],
+    () => getBookingDayOptions(locale, shop.workingDays, calendarDate),
+    [locale, shop.workingDays, calendarDate],
   );
   // No booking → no availability lookups.
   const bookingDates = useMemo(
@@ -198,6 +203,19 @@ export function MaisonReserve({ shop }: MaisonReserveProps) {
                     );
                   })}
                 </div>
+                {shop.bookingCalendar ? (
+                  <BookingCalendarButton
+                    locale={locale}
+                    workingDays={shop.workingDays}
+                    value={calendarDate}
+                    className="border-[var(--maison-line)] text-[var(--maison-soft)] hover:border-[var(--maison-champagne)]/50"
+                    onPick={(iso) => {
+                      setPickedDate(iso);
+                      setDayOffset(getBookingDayOffset(iso));
+                      setTimeId(null);
+                    }}
+                  />
+                ) : null}
 
                 <p className="maison-eyebrow mt-8">{ui.pickTime}</p>
                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">

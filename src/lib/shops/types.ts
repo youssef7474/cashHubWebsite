@@ -131,6 +131,11 @@ export type ShopWebsiteData = {
    * popup (shop_website_configs.service_choice).
    */
   serviceChoice?: boolean;
+  /**
+   * The customer may open a calendar and book any day from today up to 2
+   * months ahead (shop_website_configs.booking_calendar). Off = 3 days only.
+   */
+  bookingCalendar?: boolean;
   /** Currency label for prices, e.g. { ar: "ج.م", en: "EGP" }. */
   currency?: LocalizedString;
 };

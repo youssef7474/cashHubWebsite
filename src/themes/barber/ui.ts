@@ -2,7 +2,8 @@ import type { Locale } from "@/lib/i18n";
 import type { ShopAudience } from "@/lib/shops/types";
 import { isShopOpenOnDate } from "@/lib/shops/working-days";
 
-export type BookingDayOffset = 0 | 1 | 2;
+/** Days from today: 0 today, 1 tomorrow, 2 the day after, more = calendar day. */
+export type BookingDayOffset = number;
 
 const ui = {
   ar: {
@@ -34,6 +35,8 @@ const ui = {
     dayTomorrow: "بكرة",
     dayAfterTomorrow: "بعد بكرة",
     dayClosed: "مغلق",
+    pickOtherDay: "اختار يوم تاني من التقويم",
+    pickOtherDayClosed: "المحل مقفول اليوم ده، اختار يوم تاني",
     pickTime: "اختر الوقت",
     confirmBooking: "تأكيد الحجز",
     needServiceDayAndTime: "اختر يومًا ووقتًا للمتابعة",
@@ -128,6 +131,8 @@ const ui = {
     dayTomorrow: "Tomorrow",
     dayAfterTomorrow: "Day after tomorrow",
     dayClosed: "Closed",
+    pickOtherDay: "Pick another day from the calendar",
+    pickOtherDayClosed: "The shop is closed that day, pick another day",
     pickTime: "Choose a time",
     confirmBooking: "Confirm booking",
     needServiceDayAndTime: "Select a day and a time to continue",
@@ -250,15 +255,67 @@ function toLocalISODate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Parses "YYYY-MM-DD" as a local date (midnight), or null. */
+function fromLocalISODate(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+  );
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/** Days from today to a "YYYY-MM-DD" date (0 = today), or null. */
+export function getBookingDayOffset(iso: string): BookingDayOffset | null {
+  const date = fromLocalISODate(iso);
+  if (!date) return null;
+  return Math.round(
+    (date.getTime() - startOfToday().getTime()) / (24 * 60 * 60 * 1000),
+  );
+}
+
+/** Calendar booking (shop.bookingCalendar): today up to 2 months ahead. */
+export function getBookingCalendarRange(): { minISO: string; maxISO: string } {
+  const today = startOfToday();
+  const max = new Date(today);
+  max.setMonth(max.getMonth() + 2);
+  return { minISO: toLocalISODate(today), maxISO: toLocalISODate(max) };
+}
+
+/** Is a "YYYY-MM-DD" date bookable from the calendar (in range and open)? */
+export function isCalendarDateBookable(
+  iso: string,
+  workingDays?: string[] | null,
+): boolean {
+  const date = fromLocalISODate(iso);
+  if (!date) return false;
+  const { minISO, maxISO } = getBookingCalendarRange();
+  if (iso < minISO || iso > maxISO) return false;
+  return isShopOpenOnDate(date, workingDays);
+}
+
+/**
+ * Today, tomorrow and the day after. With `pickedDateISO` (a day picked from
+ * the booking calendar, later than those three) it is added as a 4th option.
+ */
 export function getBookingDayOptions(
   locale: Locale,
   workingDays?: string[] | null,
+  pickedDateISO?: string | null,
 ) {
   const now = new Date();
   const copy = ui[locale];
   const labels = [copy.dayToday, copy.dayTomorrow, copy.dayAfterTomorrow];
+  const intlLocale = locale === "ar" ? "ar-EG" : "en-GB";
 
-  return labels.map((label, offset) => {
+  const options = labels.map((label: string, offset) => {
     const date = addDays(now, offset);
     return {
       offset: offset as BookingDayOffset,
@@ -268,6 +325,27 @@ export function getBookingDayOptions(
       isOpen: isShopOpenOnDate(date, workingDays),
     };
   });
+
+  const picked = pickedDateISO ? fromLocalISODate(pickedDateISO) : null;
+  const pickedOffset = pickedDateISO ? getBookingDayOffset(pickedDateISO) : null;
+  if (picked && pickedOffset !== null && pickedOffset >= options.length) {
+    options.push({
+      offset: pickedOffset,
+      label: new Intl.DateTimeFormat(intlLocale, { weekday: "long" }).format(
+        picked,
+      ),
+      dateLabel: new Intl.DateTimeFormat(intlLocale, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        numberingSystem: "latn",
+      }).format(picked),
+      dateISO: toLocalISODate(picked),
+      isOpen: isShopOpenOnDate(picked, workingDays),
+    });
+  }
+
+  return options;
 }
 
 export function getDefaultBookingDayOffset(
