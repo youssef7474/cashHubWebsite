@@ -138,6 +138,8 @@ export type CreateReservationInput = {
    * service_choice on). The name is what the platform shows on the booking.
    */
   services?: PickedService[];
+  /** Optional note from the client (max 500 letters). */
+  note?: string | null;
 };
 
 export type PickedService = { id: string; name: string };
@@ -184,6 +186,8 @@ export async function createReservation(
     .filter((service) => service.name)
     .slice(0, 20);
 
+  const note = String(input.note ?? "").trim().slice(0, 500);
+
   const supabase = await createClient();
   const args = {
     p_shop_id: input.shopId,
@@ -195,8 +199,16 @@ export async function createReservation(
   };
   // Picked services go through the services-aware function (it also takes
   // the worker); a picked worker alone through the worker-aware one.
-  const { error } =
-    services.length > 0
+  // A note goes through the note-aware function (it also takes the worker
+  // and services — 2027-01-25_reservation_note.sql).
+  const { error } = note
+    ? await supabase.rpc("create_website_reservation_with_note", {
+        ...args,
+        p_worker_id: input.workerId || null,
+        p_services: services,
+        p_note: note,
+      })
+    : services.length > 0
       ? await supabase.rpc("create_website_reservation_with_services", {
           ...args,
           p_worker_id: input.workerId || null,

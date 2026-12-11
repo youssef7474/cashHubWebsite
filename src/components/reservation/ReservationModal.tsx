@@ -63,6 +63,8 @@ function ReservationDialog({
   const ui = getBarberUi(locale);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
+  // Optional note from the client.
+  const [note, setNote] = useState("");
   const [lookup, setLookup] = useState<LookupState>({ phase: "idle" });
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<
@@ -184,6 +186,7 @@ function ReservationDialog({
         id: service.id,
         name: service.name.ar || service.name.en,
       })),
+      note: note.trim() || null,
     });
     setSubmitting(false);
     if (res.ok) {
@@ -406,6 +409,26 @@ function ReservationDialog({
             ) : null}
           </div>
         ) : null}
+
+        {/* Note — optional. */}
+        <div className="mt-4">
+          <label
+            htmlFor="reservation-note"
+            className="mb-1.5 block text-sm font-semibold"
+          >
+            {ui.modalNoteLabel}{" "}
+            <span className="font-normal text-gray-400">{ui.modalServicesOptional}</span>
+          </label>
+          <textarea
+            id="reservation-note"
+            rows={2}
+            maxLength={500}
+            value={note}
+            onChange={(e) => setNote(e.target.value.slice(0, 500))}
+            placeholder={ui.modalNotePlaceholder}
+            className="w-full resize-none rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none transition-colors focus:border-gray-900"
+          />
+        </div>
 
         </>
         )}
