@@ -100,11 +100,12 @@ export function NoelHero({ shop }: NoelHeroProps) {
         <div className="noel-glow absolute -top-24 left-1/2 h-64 w-[70%] -translate-x-1/2 rounded-full bg-[var(--nl-gold)]/15 blur-3xl" />
         <NoelLights className="absolute inset-x-0 top-0" count={22} />
 
-        {/* Big outlined 2027 + tree: fills the empty top on phones,
-            sits opposite the headline on desktop */}
-        <div className="absolute inset-x-0 top-[7%] flex flex-col items-center sm:top-[9%] lg:inset-x-auto lg:inset-y-0 lg:top-0 lg:end-[5%] lg:justify-center">
-          <NoelTree className="h-16 w-14 text-[var(--nl-gold)]/80 sm:h-24 sm:w-20 lg:h-32 lg:w-28" />
-          <span className="noel-year mt-1 text-[5.5rem] leading-none sm:text-[9rem] lg:text-[12rem]">
+        {/* Big outlined 2027 + tree, opposite the headline on desktop.
+            Below lg it is rendered in the content flow instead (see below),
+            so it can never sit on top of the text on short phones. */}
+        <div className="absolute inset-y-0 end-[5%] hidden flex-col items-center justify-center lg:flex">
+          <NoelTree className="h-32 w-28 text-[var(--nl-gold)]/80" />
+          <span className="noel-year mt-1 text-[12rem] leading-none">
             2027
           </span>
         </div>
@@ -123,6 +124,16 @@ export function NoelHero({ shop }: NoelHeroProps) {
       </div>
 
       <div className="noel-shell relative z-10">
+        <div
+          className="pointer-events-none mb-6 flex flex-col items-center lg:hidden"
+          aria-hidden
+        >
+          <NoelTree className="h-12 w-11 text-[var(--nl-gold)]/80 sm:h-20 sm:w-16" />
+          <span className="noel-year mt-1 text-[4.5rem] leading-none sm:text-[8rem]">
+            2027
+          </span>
+        </div>
+
         <p className="noel-in inline-flex items-center gap-2.5 rounded-full border border-[var(--nl-gold)]/50 bg-[var(--nl-gold)]/10 px-4 py-1.5 text-sm font-bold text-[var(--nl-gold-soft)]">
           <span aria-hidden>🎄</span>
           {nl.hero}
