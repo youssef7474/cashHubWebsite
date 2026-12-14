@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale } from "@/providers/LocaleProvider";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { ShopWebsiteData } from "@/lib/shops/types";
+import { ShopBrand } from "@/components/shop/ShopBrand";
 import { isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
 import { getBarberUi } from "@/themes/barber/ui";
 import { cn } from "@/lib/utils/cn";
@@ -65,7 +66,7 @@ export function ParlorHeader({ shop }: ParlorHeaderProps) {
 
         <a href="#top" className="min-w-0 text-center">
           <span className="parlor-display block truncate text-xl text-[var(--pl-navy)] sm:text-2xl">
-            {name}
+            <ShopBrand shop={shop} name={name} logoClassName="mx-auto" />
           </span>
         </a>
 

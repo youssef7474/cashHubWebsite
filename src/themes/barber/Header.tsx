@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { ShopWebsiteData } from "@/lib/shops/types";
+import { ShopBrand } from "@/components/shop/ShopBrand";
 import { isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
 import { getBarberUi } from "./ui";
 
@@ -54,7 +55,7 @@ export function BarberHeader({ shop }: BarberHeaderProps) {
           href="#top"
           className="text-lg font-bold tracking-tight text-brand-900 sm:text-xl"
         >
-          {name}
+          <ShopBrand shop={shop} name={name} />
         </a>
 
         <div className="hidden items-center gap-8 lg:flex">

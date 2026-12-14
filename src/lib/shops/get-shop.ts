@@ -799,6 +799,22 @@ const PARLOR_SHOPS: ShopWebsiteData[] = [
   },
 ];
 
+/** Same shop content, noel — Christmas & New Year 2027 edition (template 9). */
+const NOEL_SHOPS: ShopWebsiteData[] = [
+  {
+    ...DUMMY_SHOPS[0],
+    id: "shop-016",
+    slug: "elite-barber-noel",
+    templateId: 9,
+  },
+  {
+    ...DUMMY_SHOPS[1],
+    id: "shop-017",
+    slug: "luxe-salon-noel",
+    templateId: 9,
+  },
+];
+
 const ALL_SHOPS: ShopWebsiteData[] = [
   ...DUMMY_SHOPS,
   ...DARK_SHOPS,
@@ -808,6 +824,7 @@ const ALL_SHOPS: ShopWebsiteData[] = [
   ...FLEUR_SHOPS,
   ...WATAN_SHOPS,
   ...PARLOR_SHOPS,
+  ...NOEL_SHOPS,
 ];
 
 export async function getShopWebsite(
@@ -815,7 +832,7 @@ export async function getShopWebsite(
   shopId: string,
 ): Promise<ShopWebsiteData | null> {
   // Future: const res = await fetch(`/api/shops/${shopSlug}/${shopId}`)
-  // templateId 1–8 share the same ShopWebsiteData shape
+  // templateId 1–9 share the same ShopWebsiteData shape
   const shop = ALL_SHOPS.find((s) => s.slug === shopSlug && s.id === shopId);
   if (!shop) return null;
 

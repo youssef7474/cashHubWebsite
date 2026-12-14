@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/providers/LocaleProvider";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { ShopWebsiteData } from "@/lib/shops/types";
+import { ShopBrand } from "@/components/shop/ShopBrand";
 import { isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
 import { getBarberUi } from "@/themes/barber/ui";
 import { cn } from "@/lib/utils/cn";
@@ -45,7 +46,7 @@ export function StudioNav({ shop }: StudioNavProps) {
     >
       <div className="studio-shell flex h-16 items-center justify-between lg:h-[4.25rem]">
         <a href="#top" className="text-base font-extrabold tracking-tight lg:text-lg">
-          {name}
+          <ShopBrand shop={shop} name={name} />
         </a>
 
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">

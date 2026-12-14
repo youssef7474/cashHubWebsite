@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/providers/LocaleProvider";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { ShopWebsiteData } from "@/lib/shops/types";
+import { ShopBrand } from "@/components/shop/ShopBrand";
 import { isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
 import { getBarberUi } from "@/themes/barber/ui";
 import { cn } from "@/lib/utils/cn";
@@ -53,7 +54,7 @@ export function KickoffHeader({ shop }: KickoffHeaderProps) {
       <div className="kickoff-shell flex h-16 items-center justify-between gap-4 lg:h-[4.25rem]">
         <a href="#top" className="min-w-0">
           <span className="kickoff-display block truncate text-2xl text-[var(--ko-white)] sm:text-[1.75rem]">
-            {name}
+            <ShopBrand shop={shop} name={name} />
           </span>
         </a>
 

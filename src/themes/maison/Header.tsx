@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/providers/LocaleProvider";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { ShopWebsiteData } from "@/lib/shops/types";
+import { ShopBrand } from "@/components/shop/ShopBrand";
 import { isShopReservationFeatureEnabled, pickLocale } from "@/lib/shops/types";
 import { getBarberUi } from "@/themes/barber/ui";
 import { cn } from "@/lib/utils/cn";
@@ -55,7 +56,7 @@ export function MaisonHeader({ shop }: MaisonHeaderProps) {
           href="#top"
           className="maison-display text-xl text-[var(--maison-ivory)] transition-colors hover:text-[var(--maison-champagne)] sm:text-2xl"
         >
-          {name}
+          <ShopBrand shop={shop} name={name} />
         </a>
 
         <nav

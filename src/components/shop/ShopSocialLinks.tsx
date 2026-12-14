@@ -21,6 +21,7 @@ export type ShopSocialVariant =
   | "kickoff"
   | "watan"
   | "parlor"
+  | "noel"
   | "fleur";
 
 type ShopSocialLinksProps = {
@@ -69,6 +70,11 @@ const VARIANT_STYLES: Record<
     wrap: "gap-2.5",
     link: "rounded-none border-2 border-[var(--pl-navy)] bg-[var(--pl-card)] text-[var(--pl-navy)] hover:bg-[var(--pl-navy)] hover:text-[var(--pl-paper)]",
     label: "text-[var(--pl-muted)]",
+  },
+  noel: {
+    wrap: "gap-2.5",
+    link: "rounded-full border-[var(--nl-line)] bg-[var(--nl-panel)] text-[var(--nl-soft)] hover:border-[var(--nl-gold)] hover:text-[var(--nl-gold)]",
+    label: "text-[var(--nl-muted)]",
   },
   fleur: {
     wrap: "gap-2.5",

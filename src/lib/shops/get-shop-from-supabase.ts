@@ -50,6 +50,8 @@ type ShopRow = {
   number_of_chairs: number | null;
   working_days: unknown;
   slot_interval_minutes: number | null;
+  /** Receipt logo in the "shop-logos" bucket (platform's shop_receipt_logo migration). */
+  receipt_logo_path?: string | null;
 };
 
 type CategoryRow = {
@@ -132,6 +134,8 @@ type WebsiteConfigRow = {
   service_choice?: boolean | null;
   /** Calendar booking up to 2 months ahead (platform's website_booking_calendar migration). */
   booking_calendar?: boolean | null;
+  /** Show the shop's receipt logo in the website header (platform's website_show_logo migration). */
+  show_logo?: boolean | null;
 };
 
 type WebsiteHidden = {
@@ -327,7 +331,7 @@ function shopCurrency(
 }
 
 function templateId(value: number | undefined): ShopTemplateId {
-  return value && value >= 1 && value <= 8
+  return value && value >= 1 && value <= 9
     ? (value as ShopTemplateId)
     : 1;
 }
@@ -718,6 +722,11 @@ async function fetchShopWebsite(
       rules: parseRules(shop.rules),
       serviceChoice: config.service_choice === true,
       bookingCalendar: config.booking_calendar === true,
+      // The receipt logo (black on white PNG), only when the shop turned it on.
+      logoUrl:
+        config.show_logo === true && shop.receipt_logo_path
+          ? supabase.storage.from("shop-logos").getPublicUrl(shop.receipt_logo_path).data.publicUrl
+          : null,
       currency: shopCurrency(shop),
       templateId: templateId(config?.theme),
       languageMode: languageMode(config?.language_mode),

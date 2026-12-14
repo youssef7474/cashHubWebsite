@@ -8,6 +8,7 @@ import { KickoffTheme } from "@/themes/kickoff/KickoffTheme";
 import { FleurTheme } from "@/themes/fleur/FleurTheme";
 import { WatanTheme } from "@/themes/watan/WatanTheme";
 import { ParlorTheme } from "@/themes/parlor/ParlorTheme";
+import { NoelTheme } from "@/themes/noel/NoelTheme";
 
 export type ShopThemeProps = {
   shop: ShopWebsiteData;
@@ -29,6 +30,8 @@ export function ShopTemplate({ shop }: ShopThemeProps) {
       return <WatanTheme shop={shop} />;
     case 8:
       return <ParlorTheme shop={shop} />;
+    case 9:
+      return <NoelTheme shop={shop} />;
     default:
       return <BarberTheme shop={shop} />;
   }
@@ -44,6 +47,7 @@ export function ShopTemplate({ shop }: ShopThemeProps) {
  * 6 = fleur — elite feminine beauty center
  * 7 = watani — Saudi National Day edition (green, white & gold)
  * 8 = atiq — vintage barber parlor (cream, navy, barber-pole red, brass)
+ * 9 = noel — Christmas & New Year 2027 edition (pine green, red, gold, snow)
  */
 const TEMPLATES: Record<ShopTemplateId, ComponentType<ShopThemeProps>> = {
   1: BarberTheme,
@@ -54,6 +58,7 @@ const TEMPLATES: Record<ShopTemplateId, ComponentType<ShopThemeProps>> = {
   6: FleurTheme,
   7: WatanTheme,
   8: ParlorTheme,
+  9: NoelTheme,
 };
 
 export function getShopTemplate(

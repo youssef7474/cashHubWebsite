@@ -5,7 +5,7 @@ export type LocalizedString = {
   en: string;
 };
 
-export type ShopTemplateId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type ShopTemplateId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export type ShopAudience = "men" | "women";
 
@@ -136,6 +136,11 @@ export type ShopWebsiteData = {
    * months ahead (shop_website_configs.booking_calendar). Off = 3 days only.
    */
   bookingCalendar?: boolean;
+  /**
+   * The shop's logo for the header (shop_website_configs.show_logo + the
+   * receipt logo). A black-on-white PNG: ShopBrand makes the white see-through.
+   */
+  logoUrl?: string | null;
   /** Currency label for prices, e.g. { ar: "ج.م", en: "EGP" }. */
   currency?: LocalizedString;
 };

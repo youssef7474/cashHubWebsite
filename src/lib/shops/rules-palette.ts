@@ -83,6 +83,15 @@ const PALETTES: Record<ShopTemplateId, RulesPalette> = {
     muted: "#7a7f8f",
     accent: "#b8372b",
   },
+  // 9 — noel / Christmas & New Year (noel.css)
+  9: {
+    background: "#0b1f17",
+    surface: "#163a2b",
+    border: "rgb(226 184 75 / 0.22)",
+    text: "#ffffff",
+    muted: "#8fae9e",
+    accent: "#e2b84b",
+  },
 };
 
 export function getRulesPalette(templateId: ShopTemplateId): RulesPalette {

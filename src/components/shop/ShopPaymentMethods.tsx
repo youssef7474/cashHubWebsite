@@ -109,6 +109,11 @@ const VARIANT_STYLES: Record<
     item: "rounded-none border-2 border-[var(--pl-line)] bg-[var(--pl-paper)] text-[var(--pl-navy)]",
     icon: "text-[var(--pl-red)]",
   },
+  noel: {
+    title: "text-[var(--nl-muted)]",
+    item: "rounded-full border-[var(--nl-line)] bg-[var(--nl-panel)] text-[var(--nl-soft)]",
+    icon: "text-[var(--nl-gold)]",
+  },
   fleur: {
     title: "text-[var(--fleur-muted)]",
     item: "rounded-full border-[var(--fleur-line)] bg-[var(--fleur-panel)] text-[var(--fleur-soft)]",
