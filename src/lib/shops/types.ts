@@ -141,6 +141,8 @@ export type ShopWebsiteData = {
    * receipt logo). A black-on-white PNG: ShopBrand makes the white see-through.
    */
   logoUrl?: string | null;
+  /** The same logo in its real colours, see-through PNG. Null = none saved. */
+  logoColorUrl?: string | null;
   /** Currency label for prices, e.g. { ar: "ج.م", en: "EGP" }. */
   currency?: LocalizedString;
 };

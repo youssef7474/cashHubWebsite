@@ -727,6 +727,13 @@ async function fetchShopWebsite(
         config.show_logo === true && shop.receipt_logo_path
           ? supabase.storage.from("shop-logos").getPublicUrl(shop.receipt_logo_path).data.publicUrl
           : null,
+      // "…-bw.png" means the platform saved a colour copy as "…-color.png".
+      logoColorUrl:
+        config.show_logo === true && shop.receipt_logo_path?.endsWith("-bw.png")
+          ? supabase.storage
+              .from("shop-logos")
+              .getPublicUrl(shop.receipt_logo_path.replace(/-bw\.png$/, "-color.png")).data.publicUrl
+          : null,
       currency: shopCurrency(shop),
       templateId: templateId(config?.theme),
       languageMode: languageMode(config?.language_mode),
