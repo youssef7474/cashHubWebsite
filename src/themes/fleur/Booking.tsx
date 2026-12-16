@@ -310,6 +310,7 @@ export function FleurBooking({ shop }: FleurBookingProps) {
           onClose={() => setModalOpen(false)}
           onAvailabilityChanged={refreshBookedSlots}
           shopId={shop.id}
+          workerChoice={shop.workerChoice}
           locale={locale}
           dayText={`${selectedDay.label} — ${selectedDay.dateLabel}`}
           dateISO={selectedDay.dateISO}

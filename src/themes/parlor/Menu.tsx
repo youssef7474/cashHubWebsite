@@ -12,6 +12,12 @@ import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
+import {
   getBarberUi,
   getBookingDayOffset,
   getBookingDayOptions,
@@ -52,6 +58,8 @@ export function ParlorMenu({ shop }: ParlorMenuProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks the service (shop.serviceChoice): ticked on the list below.
+  const picks = useServicePicks(shop, canBook);
 
   const activeCategory =
     shop.categories.find((c) => c.id === categoryId) ?? shop.categories[0];
@@ -129,30 +137,54 @@ export function ParlorMenu({ shop }: ParlorMenuProps) {
                   })}
                 </div>
 
-                <ul className="mt-8 space-y-6">
+                <ul className={cn("mt-8", picks.enabled ? "space-y-3" : "space-y-6")}>
                   {(activeCategory?.services ?? []).map((service) => (
                     <li key={service.id}>
-                      <div className="flex items-end gap-3">
-                        <span className="text-base font-bold text-[var(--pl-navy)] sm:text-lg">
-                          {pickLocale(service.name, locale)}
-                        </span>
-                        {pickLocale(service.price, locale) ? (
-                          <>
-                            <span className="parlor-leader" aria-hidden />
-                            <span className="parlor-display shrink-0 text-lg text-[var(--pl-red)] sm:text-xl">
-                              {pickLocale(service.price, locale)}
-                            </span>
-                          </>
+                      <PickRow
+                        picks={picks}
+                        serviceId={service.id}
+                        className="flex w-full items-start gap-3 text-start"
+                        pickableClassName="border-2 border-[var(--pl-line)] p-3 hover:border-[var(--pl-navy)]"
+                        pickedClassName="!border-[var(--pl-navy)] bg-[var(--pl-paper-deep)]"
+                      >
+                        {picks.enabled ? (
+                          <PickCheck
+                            checked={picks.isPicked(service.id)}
+                            className="mt-0.5 border-[var(--pl-navy)]/40"
+                            checkedClassName="!border-[var(--pl-navy)] bg-[var(--pl-navy)] text-[var(--pl-paper)]"
+                          />
                         ) : null}
-                      </div>
-                      {pickLocale(service.description, locale) ? (
-                        <p className="mt-1 text-sm leading-relaxed text-[var(--pl-muted)]">
-                          {pickLocale(service.description, locale)}
-                        </p>
-                      ) : null}
+                        <span className="block min-w-0 flex-1">
+                          <span className="flex items-end gap-3">
+                            <span className="text-base font-bold text-[var(--pl-navy)] sm:text-lg">
+                              {pickLocale(service.name, locale)}
+                            </span>
+                            {pickLocale(service.price, locale) ? (
+                              <>
+                                <span className="parlor-leader" aria-hidden />
+                                <span className="parlor-display shrink-0 text-lg text-[var(--pl-red)] sm:text-xl">
+                                  {pickLocale(service.price, locale)}
+                                </span>
+                              </>
+                            ) : null}
+                          </span>
+                          {pickLocale(service.description, locale) ? (
+                            <span className="mt-1 block text-sm leading-relaxed text-[var(--pl-muted)]">
+                              {pickLocale(service.description, locale)}
+                            </span>
+                          ) : null}
+                        </span>
+                      </PickRow>
                     </li>
                   ))}
                 </ul>
+
+                <PickedServicesBar
+                  picks={picks}
+                  locale={locale}
+                  currency={shop.currency}
+                  className="bg-[var(--pl-navy)] text-[var(--pl-paper)]"
+                />
 
                 <ShopPaymentMethods shop={shop} variant="parlor" className="mt-8" />
               </div>
@@ -293,11 +325,14 @@ export function ParlorMenu({ shop }: ParlorMenuProps) {
           onClose={() => setModalOpen(false)}
           onAvailabilityChanged={refreshBookedSlots}
           shopId={shop.id}
+          workerChoice={shop.workerChoice}
           locale={locale}
           dayText={`${selectedDay.label} — ${selectedDay.dateLabel}`}
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
+          pickedServices={picks.picked}
+          currency={shop.currency}
         />
       ) : null}
     </section>

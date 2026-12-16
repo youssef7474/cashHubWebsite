@@ -132,6 +132,11 @@ export type ShopWebsiteData = {
    */
   serviceChoice?: boolean;
   /**
+   * The customer picks a worker in the booking popup
+   * (shop_website_configs.worker_choice). The popup loads the workers itself.
+   */
+  workerChoice?: boolean;
+  /**
    * The customer may open a calendar and book any day from today up to 2
    * months ahead (shop_website_configs.booking_calendar). Off = 3 days only.
    */

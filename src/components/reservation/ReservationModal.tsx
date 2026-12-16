@@ -26,6 +26,8 @@ export type ReservationModalProps = {
   onClose: () => void;
   onAvailabilityChanged?: () => void;
   shopId: string;
+  /** The shop lets customers pick a worker: show a loader until they arrive. */
+  workerChoice?: boolean;
   locale: Locale;
   dayText: string;
   /** YYYY-MM-DD reservation date. */
@@ -52,6 +54,7 @@ function ReservationDialog({
   onClose,
   onAvailabilityChanged,
   shopId,
+  workerChoice = false,
   locale,
   dayText,
   dateISO,
@@ -72,6 +75,7 @@ function ReservationDialog({
   >(null);
   // Only filled when the shop lets customers pick a worker.
   const [workers, setWorkers] = useState<PublicWorker[]>([]);
+  const [workersLoading, setWorkersLoading] = useState(workerChoice);
   // "" = none picked yet. Picking is a must while the shop shows workers.
   const [workerId, setWorkerId] = useState("");
   const [workerError, setWorkerError] = useState(false);
@@ -108,9 +112,14 @@ function ReservationDialog({
 
   useEffect(() => {
     let cancelled = false;
-    getShopWorkers(shopId).then((list) => {
-      if (!cancelled) setWorkers(list);
-    });
+    getShopWorkers(shopId)
+      .then((list) => {
+        if (!cancelled) setWorkers(list);
+      })
+      .catch((err) => console.error("Unable to load workers:", err))
+      .finally(() => {
+        if (!cancelled) setWorkersLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -159,6 +168,7 @@ function ReservationDialog({
   const totalText = servicesTotalText(pickedServices, currency, locale);
   const canSubmit =
     !submitting &&
+    !workersLoading &&
     result !== "success" &&
     (found || (isNew && name.trim().length > 0));
 
@@ -373,7 +383,23 @@ function ReservationDialog({
         </div>
 
         {/* Worker (required) — only when the shop allows picking one. */}
-        {needsWorker ? (
+        {workersLoading ? (
+          <div className="mt-4">
+            <p className="mb-2 text-sm font-semibold">
+              {ui.modalWorkerLabel} <span className="text-red-500">*</span>
+            </p>
+            <div
+              role="status"
+              className="flex h-[38px] items-center gap-2.5 text-sm text-gray-500"
+            >
+              <span
+                aria-hidden
+                className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-gray-200 border-t-gray-900"
+              />
+              {ui.modalWorkersLoading}
+            </div>
+          </div>
+        ) : needsWorker ? (
           <div className="mt-4">
             <p className="mb-2 text-sm font-semibold">
               {ui.modalWorkerLabel} <span className="text-red-500">*</span>

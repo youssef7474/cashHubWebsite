@@ -12,6 +12,12 @@ import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
+import {
   getBarberUi,
   getBookingDayOffset,
   getBookingDayOptions,
@@ -51,6 +57,8 @@ export function NoelBooking({ shop }: NoelBookingProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks the service (shop.serviceChoice): ticked on the list below.
+  const picks = useServicePicks(shop, canBook);
 
   const activeCategory =
     shop.categories.find((c) => c.id === categoryId) ?? shop.categories[0];
@@ -147,12 +155,28 @@ export function NoelBooking({ shop }: NoelBookingProps) {
                     className="h-full"
                   >
                     <li className="h-full">
-                      <article className="relative flex h-full min-h-[9.5rem] w-full flex-col gap-2 border border-[var(--nl-line)] bg-[var(--nl-panel)]/60 p-4 text-start">
+                      <PickRow
+                        picks={picks}
+                        serviceId={service.id}
+                        as="article"
+                        className="relative flex h-full min-h-[9.5rem] w-full flex-col gap-2 border border-[var(--nl-line)] bg-[var(--nl-panel)]/60 p-4 text-start"
+                        pickableClassName="hover:border-[var(--nl-gold)]"
+                        pickedClassName="!border-[var(--nl-gold)] ring-1 ring-[var(--nl-gold)]"
+                      >
                         <span className="noel-display absolute end-3 top-2 text-3xl text-[var(--nl-snow)]/10">
                           {String(index + 1).padStart(2, "0")}
                         </span>
-                        <span className="font-bold text-[var(--nl-snow)]">
-                          {pickLocale(service.name, locale)}
+                        <span className="flex items-start gap-3 font-bold text-[var(--nl-snow)]">
+                          {picks.enabled ? (
+                            <PickCheck
+                              checked={picks.isPicked(service.id)}
+                              className="border-[var(--nl-gold)]/60"
+                              checkedClassName="!border-[var(--nl-gold)] bg-[var(--nl-gold)] text-[var(--nl-night)]"
+                            />
+                          ) : null}
+                          <span className={cn("min-w-0", picks.enabled && "pe-8")}>
+                            {pickLocale(service.name, locale)}
+                          </span>
                         </span>
                         <span className="flex-1 text-sm leading-relaxed text-[var(--nl-muted)]">
                           {pickLocale(service.description, locale)}
@@ -162,12 +186,19 @@ export function NoelBooking({ shop }: NoelBookingProps) {
                             {pickLocale(service.price, locale)}
                           </span>
                         ) : null}
-                      </article>
+                      </PickRow>
                     </li>
                   </Reveal>
                 );
               })}
             </ul>
+
+            <PickedServicesBar
+              picks={picks}
+              locale={locale}
+              currency={shop.currency}
+              className="bg-[var(--nl-red)] text-white"
+            />
 
             <Reveal delay={120}>
               <ShopPaymentMethods shop={shop} variant="noel" className="mt-8" />
@@ -306,11 +337,14 @@ export function NoelBooking({ shop }: NoelBookingProps) {
           onClose={() => setModalOpen(false)}
           onAvailabilityChanged={refreshBookedSlots}
           shopId={shop.id}
+          workerChoice={shop.workerChoice}
           locale={locale}
           dayText={`${selectedDay.label} — ${selectedDay.dateLabel}`}
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
+          pickedServices={picks.picked}
+          currency={shop.currency}
         />
       ) : null}
     </section>

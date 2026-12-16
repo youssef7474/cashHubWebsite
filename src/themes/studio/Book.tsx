@@ -12,6 +12,12 @@ import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
 import {
+  PickCheck,
+  PickRow,
+  PickedServicesBar,
+  useServicePicks,
+} from "@/components/reservation/servicePicks";
+import {
   getBarberUi,
   getBookingDayOffset,
   getBookingDayOptions,
@@ -46,6 +52,8 @@ export function StudioBook({ shop }: StudioBookProps) {
   );
   const [timeId, setTimeId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  // Customer picks the service (shop.serviceChoice): ticked on the list below.
+  const picks = useServicePicks(shop, canBook);
 
   const activeCategory =
     shop.categories.find((c) => c.id === categoryId) ?? shop.categories[0];
@@ -169,7 +177,20 @@ export function StudioBook({ shop }: StudioBookProps) {
                 {activeCategory?.services.map((service) => {
                   return (
                     <li key={service.id}>
-                      <div className="flex w-full items-center gap-3 rounded-2xl border border-[var(--studio-line)] px-4 py-3.5 text-start">
+                      <PickRow
+                        picks={picks}
+                        serviceId={service.id}
+                        className="flex w-full items-center gap-3 rounded-2xl border border-[var(--studio-line)] px-4 py-3.5 text-start"
+                        pickableClassName="hover:border-[var(--studio-accent)]/60"
+                        pickedClassName="!border-[var(--studio-accent)] ring-1 ring-[var(--studio-accent)] hover:border-[var(--studio-accent)]"
+                      >
+                        {picks.enabled ? (
+                          <PickCheck
+                            checked={picks.isPicked(service.id)}
+                            className="border-[var(--studio-line)]"
+                            checkedClassName="!border-[var(--studio-accent)] bg-[var(--studio-accent)] text-white"
+                          />
+                        ) : null}
                         <span className="min-w-0 flex-1 text-sm font-semibold">
                           {pickLocale(service.name, locale)}
                         </span>
@@ -178,11 +199,18 @@ export function StudioBook({ shop }: StudioBookProps) {
                             {pickLocale(service.price, locale)}
                           </span>
                         ) : null}
-                      </div>
+                      </PickRow>
                     </li>
                   );
                 })}
               </ul>
+
+              <PickedServicesBar
+                picks={picks}
+                locale={locale}
+                currency={shop.currency}
+                className="bg-[var(--studio-deep)] text-white"
+              />
 
               <ShopPaymentMethods
                 shop={shop}
@@ -332,11 +360,14 @@ export function StudioBook({ shop }: StudioBookProps) {
           onClose={() => setModalOpen(false)}
           onAvailabilityChanged={refreshBookedSlots}
           shopId={shop.id}
+          workerChoice={shop.workerChoice}
           locale={locale}
           dayText={`${selectedDay.label} — ${selectedDay.dateLabel}`}
           dateISO={selectedDay.dateISO}
           timeText={pickLocale(selectedTime.label, locale)}
           time24={selectedTime.id}
+          pickedServices={picks.picked}
+          currency={shop.currency}
         />
       ) : null}
     </section>

@@ -64,6 +64,7 @@ const ui = {
     modalDuplicateReservation: "لديك حجز بالفعل في هذا اليوم.",
     modalSlotFullyBooked: "هذا الموعد محجوز بالكامل. اختر وقتًا آخر.",
     modalWorkerLabel: "اختار الفني",
+    modalWorkersLoading: "بنحمّل الفنيين...",
     modalAnyWorker: "أي فني",
     modalWorkerRequired: "لازم تختار الفني",
     modalSummaryWorker: "الفني",
@@ -166,6 +167,7 @@ const ui = {
     modalSlotFullyBooked:
       "This time is fully booked. Please choose another slot.",
     modalWorkerLabel: "Pick a worker",
+    modalWorkersLoading: "Loading workers...",
     modalAnyWorker: "Any worker",
     modalWorkerRequired: "Please pick a worker",
     modalSummaryWorker: "Worker",

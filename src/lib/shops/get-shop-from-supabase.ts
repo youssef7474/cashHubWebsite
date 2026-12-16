@@ -132,6 +132,8 @@ type WebsiteConfigRow = {
   special_services_only?: boolean | null;
   /** Customer picks services when booking (platform's website_service_choice migration). */
   service_choice?: boolean | null;
+  /** Customer picks the worker when booking (platform's website_worker_choice migration). */
+  worker_choice?: boolean | null;
   /** Calendar booking up to 2 months ahead (platform's website_booking_calendar migration). */
   booking_calendar?: boolean | null;
   /** Show the shop's receipt logo in the website header (platform's website_show_logo migration). */
@@ -721,6 +723,7 @@ async function fetchShopWebsite(
       ),
       rules: parseRules(shop.rules),
       serviceChoice: config.service_choice === true,
+      workerChoice: config.worker_choice === true,
       bookingCalendar: config.booking_calendar === true,
       // The receipt logo (black on white PNG), only when the shop turned it on.
       logoUrl:
