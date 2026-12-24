@@ -410,6 +410,17 @@ function parseLinks(value: unknown): ShopLink[] {
     .filter((link): link is ShopLink => link !== null);
 }
 
+/** /<slug>/<number>/links, the slug encoded once even if it came encoded. */
+function linksPagePath(shopSlug: string, publicNumber: number): string {
+  let slug = shopSlug;
+  try {
+    slug = decodeURIComponent(shopSlug);
+  } catch {
+    // Keep it as it came if it is not valid percent-encoding.
+  }
+  return `/${encodeURIComponent(slug)}/${publicNumber}/links`;
+}
+
 /** shops.rules: ordered bullet points, empty strings dropped. */
 function parseRules(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -793,6 +804,7 @@ async function fetchShopWebsite(
       workerChoice: config.worker_choice === true,
       bookingCalendar: config.booking_calendar === true,
       linksPage: config.links_page === true,
+      linksPath: config.links_page === true ? linksPagePath(shopSlug, publicNumber) : null,
       links: config.links_page === true ? parseLinks(config.links) : [],
       // The receipt logo (black on white PNG), only when the shop turned it on.
       logoUrl:

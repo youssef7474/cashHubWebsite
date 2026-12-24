@@ -33,7 +33,13 @@ export function KickoffHeader({ shop }: KickoffHeaderProps) {
     book: canBook ? ui.navBook : ui.navServices,
     faq: ui.navFaq,
     contact: ui.navContact,
+    links: ui.navLinks,
   };
+
+  // The links page goes last in the menu, while the shop has it on.
+  const links: { href: string; key: keyof typeof labels }[] = shop.linksPath
+    ? [...LINKS, { href: shop.linksPath, key: "links" }]
+    : LINKS;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -59,7 +65,7 @@ export function KickoffHeader({ shop }: KickoffHeaderProps) {
         </a>
 
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -118,7 +124,7 @@ export function KickoffHeader({ shop }: KickoffHeaderProps) {
           className="border-t border-[var(--ko-line)] bg-[var(--ko-deep)] md:hidden"
         >
           <div className="kickoff-shell flex flex-col gap-1 py-4">
-            {LINKS.map((link) => (
+            {links.map((link) => (
               <a
                 key={link.href}
                 href={link.href}

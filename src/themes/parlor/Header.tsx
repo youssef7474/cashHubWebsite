@@ -33,7 +33,13 @@ export function ParlorHeader({ shop }: ParlorHeaderProps) {
     book: canBook ? ui.navBook : ui.navServices,
     faq: ui.navFaq,
     contact: ui.navContact,
+    links: ui.navLinks,
   };
+
+  // The links page goes last in the menu, while the shop has it on.
+  const links: { href: string; key: keyof typeof labels }[] = shop.linksPath
+    ? [...LINKS, { href: shop.linksPath, key: "links" }]
+    : LINKS;
 
   const linkClass =
     "text-[0.72rem] font-bold tracking-[0.18em] text-[var(--pl-soft)] uppercase transition-colors hover:text-[var(--pl-red)]";
@@ -43,7 +49,7 @@ export function ParlorHeader({ shop }: ParlorHeaderProps) {
       <div className="parlor-pole" aria-hidden />
       <div className="parlor-shell grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 lg:h-[4.5rem]">
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
-          {LINKS.slice(0, 2).map((link) => (
+          {links.slice(0, 2).map((link) => (
             <a key={link.href} href={link.href} className={linkClass}>
               {labels[link.key]}
             </a>
@@ -72,7 +78,7 @@ export function ParlorHeader({ shop }: ParlorHeaderProps) {
 
         <div className="flex items-center justify-end gap-6">
           <nav className="hidden items-center gap-7 md:flex" aria-label="Secondary">
-            {LINKS.slice(2).map((link) => (
+            {links.slice(2).map((link) => (
               <a key={link.href} href={link.href} className={linkClass}>
                 {labels[link.key]}
               </a>
@@ -88,7 +94,7 @@ export function ParlorHeader({ shop }: ParlorHeaderProps) {
           className="border-t-2 border-[var(--pl-navy)] bg-[var(--pl-paper-deep)] md:hidden"
         >
           <div className="parlor-shell flex flex-col gap-1 py-4">
-            {LINKS.map((link) => (
+            {links.map((link) => (
               <a
                 key={link.href}
                 href={link.href}

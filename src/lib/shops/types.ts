@@ -158,6 +158,8 @@ export type ShopWebsiteData = {
    * (shop_website_configs.links_page). Off = that page is not found.
    */
   linksPage?: boolean;
+  /** Address of the links page for the header menu; null = page off. */
+  linksPath?: string | null;
   /** The links page cards, in order (shop_website_configs.links). */
   links?: ShopLink[];
 };

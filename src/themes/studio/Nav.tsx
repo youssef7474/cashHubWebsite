@@ -27,6 +27,8 @@ export function StudioNav({ shop }: StudioNavProps) {
     { href: "#book", label: canBook ? ui.navBook : ui.navServices },
     { href: "#faq", label: ui.navFaq },
     { href: "#find", label: ui.navContact },
+    // The links page, while the shop has it on.
+    ...(shop.linksPath ? [{ href: shop.linksPath, label: ui.navLinks }] : []),
   ];
 
   useEffect(() => {
