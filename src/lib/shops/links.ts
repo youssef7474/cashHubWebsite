@@ -5,6 +5,7 @@ import type { LocalizedString } from "./types";
  * step with the platform's src/features/Website/websiteLinks.js.
  */
 export const SHOP_LINK_TYPES = [
+  "website",
   "instapay",
   "vodafone_cash",
   "etisalat_cash",
@@ -21,6 +22,20 @@ export const SHOP_LINK_TYPES = [
 
 export type ShopLinkType = (typeof SHOP_LINK_TYPES)[number];
 
+/**
+ * Cards the page makes by itself from what the shop already has (the website
+ * address, the social links, WhatsApp). The owner can only hide or move them.
+ */
+export const SHOP_AUTO_LINK_TYPES = [
+  "website",
+  "facebook",
+  "instagram",
+  "tiktok",
+  "whatsapp",
+] as const;
+
+export type ShopAutoLinkType = (typeof SHOP_AUTO_LINK_TYPES)[number];
+
 export type ShopLink = {
   id: string;
   type: ShopLinkType;
@@ -30,10 +45,15 @@ export type ShopLink = {
   value: string;
   /** Where tapping goes; null = tapping copies `value` (wallet numbers…). */
   href: string | null;
+  /** Hidden by the owner (stays saved, not shown). */
+  active: boolean;
+  /** Made from the shop data (website, social…), not typed on the card. */
+  auto?: boolean;
 };
 
 /** Brand-ish colour of each card type (the icon's circle). */
 export const SHOP_LINK_COLORS: Record<ShopLinkType, string> = {
+  website: "#0F766E",
   instapay: "#5B2C83",
   vodafone_cash: "#E60000",
   etisalat_cash: "#6CB33F",
@@ -49,6 +69,7 @@ export const SHOP_LINK_COLORS: Record<ShopLinkType, string> = {
 };
 
 export const SHOP_LINK_NAMES: Record<ShopLinkType, LocalizedString> = {
+  website: { ar: "موقعنا", en: "Our website" },
   instapay: { ar: "انستاباي", en: "InstaPay" },
   vodafone_cash: { ar: "فودافون كاش", en: "Vodafone Cash" },
   etisalat_cash: { ar: "اتصالات كاش", en: "e& Cash" },
@@ -79,4 +100,33 @@ export function safeWebUrl(value: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Where each automatic card goes; missing / empty = the shop has none. */
+export type ShopAutoLinkTargets = Partial<Record<ShopAutoLinkType, string | null>>;
+
+/**
+ * The cards the links page shows, in order: the saved cards, with automatic
+ * ones filled in from the shop data. Automatic cards never saved yet (a new
+ * page, or a social link added later) come first. Hidden cards and automatic
+ * cards with nothing behind them are left out.
+ */
+export function linksPageCards(saved: ShopLink[], targets: ShopAutoLinkTargets): ShopLink[] {
+  const savedAuto = new Set(saved.filter((link) => link.auto).map((link) => link.type));
+  const fresh: ShopLink[] = SHOP_AUTO_LINK_TYPES.filter((type) => !savedAuto.has(type)).map((type) => ({
+    id: `auto-${type}`,
+    type,
+    title: { ar: "", en: "" },
+    value: "",
+    href: null,
+    active: true,
+    auto: true,
+  }));
+  return [...fresh, ...saved]
+    .map((link) => {
+      if (!link.auto) return link;
+      const target = targets[link.type as ShopAutoLinkType];
+      return target ? { ...link, href: target } : null;
+    })
+    .filter((link): link is ShopLink => link !== null && link.active);
 }

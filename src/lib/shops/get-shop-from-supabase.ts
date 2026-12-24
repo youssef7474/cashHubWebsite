@@ -26,7 +26,7 @@ import {
   isSaudiPlace,
 } from "./places";
 import { normalizeWorkingDays } from "./working-days";
-import { SHOP_LINK_TYPES, safeWebUrl, type ShopLink, type ShopLinkType } from "./links";
+import { SHOP_AUTO_LINK_TYPES, SHOP_LINK_TYPES, safeWebUrl, type ShopLink, type ShopLinkType } from "./links";
 
 type JsonObject = Record<string, unknown>;
 
@@ -348,10 +348,12 @@ function languageMode(value: string | undefined): ShopLanguageMode {
 }
 
 /**
- * Links page cards. Each gets where tapping goes: a web link opens (an
- * InstaPay ipn.eg link opens the InstaPay app), WhatsApp / phone open the
- * chat / dialer, a wallet number or InstaPay address has no href and is
- * copied. Unknown types become "other"; cards with nothing usable are dropped.
+ * Links page cards as saved. A card the owner added gets where tapping goes:
+ * a web link opens (an InstaPay ipn.eg link opens the InstaPay app),
+ * WhatsApp / phone open the chat / dialer, a wallet number or InstaPay
+ * address has no href and is copied. Automatic cards (website, Facebook…)
+ * keep only their place and on / off: linksPageCards fills them in.
+ * Unknown types become "other"; added cards with nothing usable are dropped.
  */
 function parseLinks(value: unknown): ShopLink[] {
   if (!Array.isArray(value)) return [];
@@ -359,14 +361,26 @@ function parseLinks(value: unknown): ShopLink[] {
     typeof entry === "string" ? entry.trim().slice(0, max) : "";
   return value
     .filter(isObject)
-    .slice(0, 20)
+    .slice(0, 30)
     .map((item, index): ShopLink | null => {
       const type = (SHOP_LINK_TYPES as readonly string[]).includes(String(item.type))
         ? (item.type as ShopLinkType)
         : "other";
-      const raw = text(item.value, 300);
-      if (!raw) return null;
+      const active = item.active !== false;
       const title = isObject(item.title) ? item.title : {};
+      const base = {
+        id: text(item.id, 80) || `link-${index}`,
+        type,
+        title: { ar: text(title.ar, 60), en: text(title.en, 60) },
+        active,
+      };
+      if (item.auto === true) {
+        return (SHOP_AUTO_LINK_TYPES as readonly string[]).includes(type)
+          ? { ...base, auto: true, value: "", href: null }
+          : null;
+      }
+      const raw = text(item.value, 300);
+      if (!raw || type === "website") return null;
       const digits = raw.replace(/[^\d+]/g, "");
       let href: string | null;
       switch (type) {
@@ -391,13 +405,7 @@ function parseLinks(value: unknown): ShopLink[] {
           // A link card whose link is not a web address shows nothing useful.
           if (!href) return null;
       }
-      return {
-        id: text(item.id, 80) || `link-${index}`,
-        type,
-        title: { ar: text(title.ar, 60), en: text(title.en, 60) },
-        value: raw,
-        href,
-      };
+      return { ...base, value: raw, href };
     })
     .filter((link): link is ShopLink => link !== null);
 }

@@ -54,6 +54,12 @@ const PinIcon = () => (
     <circle cx="12" cy="10" r="2.3" />
   </Svg>
 );
+const GlobeIcon = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5Z" />
+  </Svg>
+);
 const LinkIcon = () => (
   <Svg>
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
@@ -94,6 +100,8 @@ function TypeIcon({ type }: { type: ShopLinkType }) {
       return <PhoneIcon />;
     case "maps":
       return <PinIcon />;
+    case "website":
+      return <GlobeIcon />;
     default:
       return <LinkIcon />;
   }
@@ -150,6 +158,8 @@ export function ShopLinksList({ links, locale, palette }: Props) {
       {links.map((link) => {
         const name = link.title[locale] || link.title[locale === "ar" ? "en" : "ar"] || SHOP_LINK_NAMES[link.type][locale];
         const isCall = link.href?.startsWith("tel:") ?? false;
+        // The shop main page opens in the same tab.
+        const isInternal = link.href?.startsWith("/") ?? false;
         const wasCopied = copied?.id === link.id;
         // Numbers / InstaPay addresses show under the name so they can be read too.
         const subtitle = wasCopied
@@ -214,7 +224,11 @@ export function ShopLinksList({ links, locale, palette }: Props) {
                 href={link.href}
                 className={className}
                 style={style}
-                {...(isCall ? { "aria-label": `${name} — ${copy.tapToCall}` } : { target: "_blank", rel: "noopener noreferrer" })}
+                {...(isCall
+                  ? { "aria-label": `${name} — ${copy.tapToCall}` }
+                  : isInternal
+                    ? {}
+                    : { target: "_blank", rel: "noopener noreferrer" })}
               >
                 {body}
               </a>

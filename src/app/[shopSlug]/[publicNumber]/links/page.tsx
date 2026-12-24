@@ -9,6 +9,7 @@ import { ShopBrand } from "@/components/shop/ShopBrand";
 import { ShopLinksList } from "@/components/shop/ShopLinksList";
 import { getShopWebsite } from "@/lib/shops/get-shop-from-supabase";
 import { getRulesPalette } from "@/lib/shops/rules-palette";
+import { linksPageCards, safeWebUrl } from "@/lib/shops/links";
 import {
   isShopSubscriptionExpired,
   isShopWebsiteFeatureEnabled,
@@ -85,7 +86,15 @@ export default async function ShopLinksPage({ params }: LinksPageProps) {
   const locale = shop.languageMode === "en" ? "en" : "ar";
   const copy = COPY[locale];
   const palette = getRulesPalette(shop.templateId);
-  const links = shop.links ?? [];
+  const mainPath = shopPath(shopSlug, publicNumber);
+  // Saved cards + the ones made from the shop data (website, social, WhatsApp).
+  const links = linksPageCards(shop.links ?? [], {
+    website: mainPath,
+    facebook: safeWebUrl(shop.contact.facebook ?? ""),
+    instagram: safeWebUrl(shop.contact.instagram ?? ""),
+    tiktok: safeWebUrl(shop.contact.tiktok ?? ""),
+    whatsapp: shop.contact.whatsapp ? `https://wa.me/${shop.contact.whatsapp}` : null,
+  });
   const shopName = pickLocale(shop.name, locale);
 
   return (
@@ -136,7 +145,7 @@ export default async function ShopLinksPage({ params }: LinksPageProps) {
 
         <div className="mt-8 text-center">
           <Link
-            href={shopPath(shopSlug, publicNumber)}
+            href={mainPath}
             className="text-sm font-semibold underline-offset-4 hover:underline"
             style={{ color: palette.accent }}
           >
