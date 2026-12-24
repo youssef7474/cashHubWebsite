@@ -164,7 +164,8 @@ function ColorLogoImage({
 }
 
 type ShopBrandProps = {
-  shop: ShopWebsiteData;
+  /** Only the logo fields are read. */
+  shop: Pick<ShopWebsiteData, "logoUrl" | "logoColorUrl">;
   /** The shop name, already in the page language. */
   name: string;
   /** Extra classes for the logo. Without a colour copy it takes the parent's text colour. */

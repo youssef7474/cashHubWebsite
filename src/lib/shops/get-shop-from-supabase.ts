@@ -26,6 +26,7 @@ import {
   isSaudiPlace,
 } from "./places";
 import { normalizeWorkingDays } from "./working-days";
+import { SHOP_LINK_TYPES, safeWebUrl, type ShopLink, type ShopLinkType } from "./links";
 
 type JsonObject = Record<string, unknown>;
 
@@ -138,6 +139,10 @@ type WebsiteConfigRow = {
   booking_calendar?: boolean | null;
   /** Show the shop's receipt logo in the website header (platform's website_show_logo migration). */
   show_logo?: boolean | null;
+  /** Links page on (platform's website_links_page migration). */
+  links_page?: boolean | null;
+  /** Links page cards: [{ id, type, title { ar, en }, value }]. */
+  links?: unknown;
 };
 
 type WebsiteHidden = {
@@ -340,6 +345,61 @@ function templateId(value: number | undefined): ShopTemplateId {
 
 function languageMode(value: string | undefined): ShopLanguageMode {
   return value === "en" || value === "ar" ? value : "bilingual";
+}
+
+/**
+ * Links page cards. Each gets where tapping goes: a web link opens (an
+ * InstaPay ipn.eg link opens the InstaPay app), WhatsApp / phone open the
+ * chat / dialer, a wallet number or InstaPay address has no href and is
+ * copied. Unknown types become "other"; cards with nothing usable are dropped.
+ */
+function parseLinks(value: unknown): ShopLink[] {
+  if (!Array.isArray(value)) return [];
+  const text = (entry: unknown, max: number) =>
+    typeof entry === "string" ? entry.trim().slice(0, max) : "";
+  return value
+    .filter(isObject)
+    .slice(0, 20)
+    .map((item, index): ShopLink | null => {
+      const type = (SHOP_LINK_TYPES as readonly string[]).includes(String(item.type))
+        ? (item.type as ShopLinkType)
+        : "other";
+      const raw = text(item.value, 300);
+      if (!raw) return null;
+      const title = isObject(item.title) ? item.title : {};
+      const digits = raw.replace(/[^\d+]/g, "");
+      let href: string | null;
+      switch (type) {
+        case "vodafone_cash":
+        case "etisalat_cash":
+        case "orange_cash":
+        case "we_pay":
+          href = null;
+          break;
+        case "whatsapp":
+          href = digits ? `https://wa.me/${toWhatsAppDigits(digits.replace(/\D/g, ""))}` : null;
+          break;
+        case "phone":
+          href = digits ? `tel:${digits}` : null;
+          break;
+        case "instapay":
+          // name@instapay is an address to copy, not a link.
+          href = raw.includes("@") && !/^https?:\/\//i.test(raw) ? null : safeWebUrl(raw);
+          break;
+        default:
+          href = safeWebUrl(raw);
+          // A link card whose link is not a web address shows nothing useful.
+          if (!href) return null;
+      }
+      return {
+        id: text(item.id, 80) || `link-${index}`,
+        type,
+        title: { ar: text(title.ar, 60), en: text(title.en, 60) },
+        value: raw,
+        href,
+      };
+    })
+    .filter((link): link is ShopLink => link !== null);
 }
 
 /** shops.rules: ordered bullet points, empty strings dropped. */
@@ -692,9 +752,8 @@ async function fetchShopWebsite(
           category.is_deleted !== true &&
           !isForeignCategory(category) &&
           !hidden.categories.has(String(category.id)) &&
-          // A category whose services were all hidden would show up empty.
-          (services.some((service) => service.category_id === category.id) ||
-            !liveServices.some((service) => service.category_id === category.id)),
+          // A category with no services to show stays off the website.
+          services.some((service) => service.category_id === category.id),
       ),
       features,
     );
@@ -725,6 +784,8 @@ async function fetchShopWebsite(
       serviceChoice: config.service_choice === true,
       workerChoice: config.worker_choice === true,
       bookingCalendar: config.booking_calendar === true,
+      linksPage: config.links_page === true,
+      links: config.links_page === true ? parseLinks(config.links) : [],
       // The receipt logo (black on white PNG), only when the shop turned it on.
       logoUrl:
         config.show_logo === true && shop.receipt_logo_path

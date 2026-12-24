@@ -1,4 +1,7 @@
 import type { Locale } from "@/lib/i18n";
+import type { ShopLink } from "./links";
+
+export type { ShopLink };
 
 export type LocalizedString = {
   ar: string;
@@ -150,6 +153,13 @@ export type ShopWebsiteData = {
   logoColorUrl?: string | null;
   /** Currency label for prices, e.g. { ar: "ج.م", en: "EGP" }. */
   currency?: LocalizedString;
+  /**
+   * The links page /<slug>/<number>/links is on
+   * (shop_website_configs.links_page). Off = that page is not found.
+   */
+  linksPage?: boolean;
+  /** The links page cards, in order (shop_website_configs.links). */
+  links?: ShopLink[];
 };
 
 export function pickLocale(value: LocalizedString, locale: Locale): string {
