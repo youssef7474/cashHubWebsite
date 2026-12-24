@@ -5,7 +5,9 @@ import type { LocalizedString } from "./types";
  * step with the platform's src/features/Website/websiteLinks.js.
  */
 export const SHOP_LINK_TYPES = [
+  "subscribe",
   "website",
+  "location",
   "instapay",
   "vodafone_cash",
   "etisalat_cash",
@@ -24,10 +26,13 @@ export type ShopLinkType = (typeof SHOP_LINK_TYPES)[number];
 
 /**
  * Cards the page makes by itself from what the shop already has (the website
- * address, the social links, WhatsApp). The owner can only hide or move them.
+ * address, the social links, WhatsApp) — and "subscribe", which opens a form
+ * (name + phone) instead of a link. The owner can only hide or move them.
  */
 export const SHOP_AUTO_LINK_TYPES = [
+  "subscribe",
   "website",
+  "location",
   "facebook",
   "instagram",
   "tiktok",
@@ -53,7 +58,9 @@ export type ShopLink = {
 
 /** Brand-ish colour of each card type (the icon's circle). */
 export const SHOP_LINK_COLORS: Record<ShopLinkType, string> = {
+  subscribe: "#D97706",
   website: "#0F766E",
+  location: "#EA4335",
   instapay: "#5B2C83",
   vodafone_cash: "#E60000",
   etisalat_cash: "#6CB33F",
@@ -69,7 +76,9 @@ export const SHOP_LINK_COLORS: Record<ShopLinkType, string> = {
 };
 
 export const SHOP_LINK_NAMES: Record<ShopLinkType, LocalizedString> = {
+  subscribe: { ar: "اشترك عشان يوصلك جديدنا", en: "Get our latest updates" },
   website: { ar: "موقعنا", en: "Our website" },
+  location: { ar: "مكان المحل", en: "Our location" },
   instapay: { ar: "انستاباي", en: "InstaPay" },
   vodafone_cash: { ar: "فودافون كاش", en: "Vodafone Cash" },
   etisalat_cash: { ar: "اتصالات كاش", en: "e& Cash" },

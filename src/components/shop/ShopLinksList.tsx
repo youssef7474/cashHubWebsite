@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { RulesPalette } from "@/lib/shops/rules-palette";
 import {
   SHOP_LINK_COLORS,
@@ -15,15 +21,39 @@ import {
   TikTokIcon,
   WhatsAppIcon,
 } from "./social-icons";
+import { ShopSubscribeModal } from "./ShopSubscribeModal";
 
 const COPY = {
-  ar: { tapToCopy: "اضغط لنسخ الرقم", tapToOpen: "اضغط للفتح", tapToCall: "اضغط للاتصال", copied: "تم النسخ ✓", copyFailed: "انسخ الرقم بإيدك" },
-  en: { tapToCopy: "Tap to copy the number", tapToOpen: "Tap to open", tapToCall: "Tap to call", copied: "Copied ✓", copyFailed: "Copy the number by hand" },
+  ar: {
+    tapToSubscribe: "سجل اسمك ورقمك",
+    tapToCopy: "اضغط لنسخ الرقم",
+    tapToOpen: "اضغط للفتح",
+    tapToCall: "اضغط للاتصال",
+    copied: "تم النسخ ✓",
+    copyFailed: "انسخ الرقم بإيدك",
+  },
+  en: {
+    tapToSubscribe: "Leave your name and number",
+    tapToCopy: "Tap to copy the number",
+    tapToOpen: "Tap to open",
+    tapToCall: "Tap to call",
+    copied: "Copied ✓",
+    copyFailed: "Copy the number by hand",
+  },
 } as const;
 
 function Svg({ children }: { children: ReactNode }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-6 w-6">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="h-6 w-6"
+    >
       {children}
     </svg>
   );
@@ -60,6 +90,12 @@ const GlobeIcon = () => (
     <path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5Z" />
   </Svg>
 );
+const BellIcon = () => (
+  <Svg>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
 const LinkIcon = () => (
   <Svg>
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
@@ -67,13 +103,28 @@ const LinkIcon = () => (
   </Svg>
 );
 const CopyIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden className="h-5 w-5">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    aria-hidden
+    className="h-5 w-5"
+  >
     <rect x="8" y="8" width="12" height="12" rx="2" />
     <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
   </svg>
 );
 const OpenIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden className="h-5 w-5 rtl:-scale-x-100">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    aria-hidden
+    className="h-5 w-5 rtl:-scale-x-100"
+  >
     <path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
   </svg>
 );
@@ -99,7 +150,10 @@ function TypeIcon({ type }: { type: ShopLinkType }) {
     case "phone":
       return <PhoneIcon />;
     case "maps":
+    case "location":
       return <PinIcon />;
+    case "subscribe":
+      return <BellIcon />;
     case "website":
       return <GlobeIcon />;
     default:
@@ -131,20 +185,29 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 type Props = {
+  /** For the subscribe card (saves the client in this shop). */
+  shopId: string;
   links: ShopLink[];
   locale: Locale;
   palette: RulesPalette;
 };
 
 /** The links page cards: tap opens the link / app, or copies the number. */
-export function ShopLinksList({ links, locale, palette }: Props) {
+export function ShopLinksList({ shopId, links, locale, palette }: Props) {
   const copy = COPY[locale];
-  const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(null);
+  const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(
+    null,
+  );
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+  const closeSubscribe = useCallback(() => setSubscribeOpen(false), []);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   const onCopy = async (link: ShopLink) => {
     const ok = await copyText(link.value);
@@ -154,88 +217,131 @@ export function ShopLinksList({ links, locale, palette }: Props) {
   };
 
   return (
-    <ul className="space-y-3">
-      {links.map((link) => {
-        const name = link.title[locale] || link.title[locale === "ar" ? "en" : "ar"] || SHOP_LINK_NAMES[link.type][locale];
-        const isCall = link.href?.startsWith("tel:") ?? false;
-        // The shop main page opens in the same tab.
-        const isInternal = link.href?.startsWith("/") ?? false;
-        const wasCopied = copied?.id === link.id;
-        // Numbers / InstaPay addresses show under the name so they can be read too.
-        const subtitle = wasCopied
-          ? copied.ok ? copy.copied : copy.copyFailed
-          : link.href === null || isCall
-            ? link.value
-            : copy.tapToOpen;
+    <>
+      <ul className="space-y-3">
+        {links.map((link) => {
+          const name =
+            link.title[locale] ||
+            link.title[locale === "ar" ? "en" : "ar"] ||
+            SHOP_LINK_NAMES[link.type][locale];
+          const isCall = link.href?.startsWith("tel:") ?? false;
+          // The shop main page opens in the same tab.
+          const isInternal = link.href?.startsWith("/") ?? false;
+          const wasCopied = copied?.id === link.id;
+          const isSubscribe = link.type === "subscribe";
+          // Numbers / InstaPay addresses show under the name so they can be read too.
+          const subtitle = isSubscribe
+            ? copy.tapToSubscribe
+            : wasCopied
+              ? copied.ok
+                ? copy.copied
+                : copy.copyFailed
+              : link.href === null || isCall
+                ? link.value
+                : copy.tapToOpen;
 
-        const body = (
-          <>
-            <span
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-              style={{ backgroundColor: SHOP_LINK_COLORS[link.type] }}
-            >
-              <TypeIcon type={link.type} />
-            </span>
-            <span className="min-w-0 flex-1 text-start">
-              <span className="block truncate text-lg font-bold">{name}</span>
+          const body = (
+            <>
               <span
-                className="mt-0.5 block truncate text-sm"
-                dir={link.href === null || isCall ? "ltr" : undefined}
-                style={{
-                  color: wasCopied && copied.ok ? palette.accent : palette.muted,
-                  textAlign: locale === "ar" && (link.href === null || isCall) ? "right" : undefined,
-                }}
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+                style={{ backgroundColor: SHOP_LINK_COLORS[link.type] }}
               >
-                {subtitle}
+                <TypeIcon type={link.type} />
               </span>
-            </span>
-            <span
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-              style={{ border: `1px solid ${palette.border}`, color: palette.accent }}
-              aria-hidden
-            >
-              {link.href === null ? <CopyIcon /> : isCall ? <PhoneIcon /> : <OpenIcon />}
-            </span>
-          </>
-        );
-
-        const className =
-          "flex w-full items-center gap-4 rounded-2xl p-4 transition-transform duration-150 active:scale-[0.98] hover:-translate-y-0.5";
-        const style = {
-          backgroundColor: palette.surface,
-          border: `1px solid ${wasCopied && copied.ok ? palette.accent : palette.border}`,
-          color: palette.text,
-        };
-
-        return (
-          <li key={link.id}>
-            {link.href === null ? (
-              <button
-                type="button"
-                onClick={() => onCopy(link)}
-                className={className}
-                style={style}
-                aria-label={`${name} — ${copy.tapToCopy}`}
+              <span className="min-w-0 flex-1 text-start">
+                <span className="block truncate text-lg font-bold">{name}</span>
+                <span
+                  className="mt-0.5 block truncate text-sm"
+                  dir={link.href === null || isCall ? "ltr" : undefined}
+                  style={{
+                    color:
+                      wasCopied && copied.ok ? palette.accent : palette.muted,
+                    textAlign:
+                      locale === "ar" && (link.href === null || isCall)
+                        ? "right"
+                        : undefined,
+                  }}
+                >
+                  {subtitle}
+                </span>
+              </span>
+              <span
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                style={{
+                  border: `1px solid ${palette.border}`,
+                  color: palette.accent,
+                }}
+                aria-hidden
               >
-                {body}
-              </button>
-            ) : (
-              <a
-                href={link.href}
-                className={className}
-                style={style}
-                {...(isCall
-                  ? { "aria-label": `${name} — ${copy.tapToCall}` }
-                  : isInternal
-                    ? {}
-                    : { target: "_blank", rel: "noopener noreferrer" })}
-              >
-                {body}
-              </a>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                {isSubscribe ? (
+                  <BellIcon />
+                ) : link.href === null ? (
+                  <CopyIcon />
+                ) : isCall ? (
+                  <PhoneIcon />
+                ) : (
+                  <OpenIcon />
+                )}
+              </span>
+            </>
+          );
+
+          const className =
+            "flex w-full items-center gap-4 rounded-2xl p-4 transition-transform duration-150 active:scale-[0.98] hover:-translate-y-0.5";
+          const style = {
+            backgroundColor: palette.surface,
+            border: `1px solid ${wasCopied && copied.ok ? palette.accent : palette.border}`,
+            color: palette.text,
+          };
+
+          return (
+            <li key={link.id}>
+              {isSubscribe ? (
+                <button
+                  type="button"
+                  onClick={() => setSubscribeOpen(true)}
+                  className={className}
+                  style={style}
+                  aria-haspopup="dialog"
+                >
+                  {body}
+                </button>
+              ) : link.href === null ? (
+                <button
+                  type="button"
+                  onClick={() => onCopy(link)}
+                  className={className}
+                  style={style}
+                  aria-label={`${name} — ${copy.tapToCopy}`}
+                >
+                  {body}
+                </button>
+              ) : (
+                <a
+                  href={link.href}
+                  className={className}
+                  style={style}
+                  {...(isCall
+                    ? { "aria-label": `${name} — ${copy.tapToCall}` }
+                    : isInternal
+                      ? {}
+                      : { target: "_blank", rel: "noopener noreferrer" })}
+                >
+                  {body}
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {subscribeOpen ? (
+        <ShopSubscribeModal
+          shopId={shopId}
+          locale={locale}
+          palette={palette}
+          onClose={closeSubscribe}
+        />
+      ) : null}
+    </>
   );
 }

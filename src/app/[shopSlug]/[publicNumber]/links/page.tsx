@@ -26,13 +26,13 @@ type LinksPageProps = {
 const COPY = {
   ar: {
     badge: "روابطنا",
-    subtitle: "اضغط على الكارت عشان يفتح، أو عشان تنسخ الرقم.",
+    subtitle: "كل طرق التواصل والدفع معانا في مكان واحد.",
     empty: "لا توجد روابط بعد.",
     back: "العودة إلى الموقع",
   },
   en: {
     badge: "Our links",
-    subtitle: "Tap a card to open it, or to copy the number.",
+    subtitle: "All the ways to reach us and pay us, in one place.",
     empty: "No links yet.",
     back: "Back to the website",
   },
@@ -94,6 +94,12 @@ export default async function ShopLinksPage({ params }: LinksPageProps) {
     instagram: safeWebUrl(shop.contact.instagram ?? ""),
     tiktok: safeWebUrl(shop.contact.tiktok ?? ""),
     whatsapp: shop.contact.whatsapp ? `https://wa.me/${shop.contact.whatsapp}` : null,
+    // The map pin from the platform profile page, else a map link typed in the settings.
+    location: shop.contact.coordinates
+      ? `https://www.google.com/maps/search/?api=1&query=${shop.contact.coordinates.lat},${shop.contact.coordinates.lng}`
+      : safeWebUrl(shop.contact.mapUrl ?? ""),
+    // Opens the name + phone form, not a link.
+    subscribe: "#subscribe",
   });
   const shopName = pickLocale(shop.name, locale);
 
@@ -140,7 +146,7 @@ export default async function ShopLinksPage({ params }: LinksPageProps) {
             {copy.empty}
           </p>
         ) : (
-          <ShopLinksList links={links} locale={locale} palette={palette} />
+          <ShopLinksList shopId={shop.id} links={links} locale={locale} palette={palette} />
         )}
 
         <div className="mt-8 text-center">
