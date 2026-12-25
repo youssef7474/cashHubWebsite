@@ -23,9 +23,6 @@ export function ParlorFooter({ shop }: ParlorFooterProps) {
       <div className="parlor-pole" aria-hidden />
       <div className="parlor-shell flex flex-col items-center gap-6 py-12 text-center">
         <p className="parlor-display text-3xl">{name}</p>
-        <p className="max-w-sm text-sm text-[var(--pl-paper)]/70">
-          {pickLocale(shop.tagline, locale)}
-        </p>
         <ShopSocialLinks
           contact={shop.contact}
           shopName={shop.name}

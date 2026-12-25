@@ -25,9 +25,6 @@ export function WatanFooter({ shop }: WatanFooterProps) {
           <p className="watan-display text-3xl text-[var(--wt-white)]">
             {name}
           </p>
-          <p className="mt-2 max-w-sm text-sm text-[var(--wt-muted)]">
-            {pickLocale(shop.tagline, locale)}
-          </p>
           <ShopSocialLinks
             contact={shop.contact}
             shopName={shop.name}

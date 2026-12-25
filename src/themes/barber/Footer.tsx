@@ -36,9 +36,6 @@ export function BarberFooter({ shop }: BarberFooterProps) {
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <div>
             <p className="text-xl font-bold text-white">{name}</p>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-brand-400">
-              {pickLocale(shop.tagline, locale)}
-            </p>
             <ShopSocialLinks
               contact={shop.contact}
               shopName={shop.name}

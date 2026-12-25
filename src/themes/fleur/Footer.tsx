@@ -24,9 +24,6 @@ export function FleurFooter({ shop }: FleurFooterProps) {
           <p className="fleur-display text-2xl text-[var(--fleur-plum)]">
             {name}
           </p>
-          <p className="fleur-italic mt-2 max-w-sm text-sm text-[var(--fleur-muted)]">
-            {pickLocale(shop.tagline, locale)}
-          </p>
           <ShopSocialLinks
             contact={shop.contact}
             shopName={shop.name}

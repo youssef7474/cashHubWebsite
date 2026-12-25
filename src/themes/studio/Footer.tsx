@@ -35,9 +35,6 @@ export function StudioFooter({ shop }: StudioFooterProps) {
         <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-lg font-extrabold tracking-tight">{name}</p>
-            <p className="mt-2 max-w-xs text-sm text-[var(--studio-muted)]">
-              {pickLocale(shop.tagline, locale)}
-            </p>
             <ShopSocialLinks
               contact={shop.contact}
               shopName={shop.name}

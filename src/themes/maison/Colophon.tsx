@@ -24,9 +24,6 @@ export function MaisonColophon({ shop }: MaisonColophonProps) {
           <p className="maison-display text-2xl text-[var(--maison-ivory)]">
             {name}
           </p>
-          <p className="mt-2 max-w-sm text-sm text-[var(--maison-muted)]">
-            {pickLocale(shop.tagline, locale)}
-          </p>
           <ShopSocialLinks
             contact={shop.contact}
             shopName={shop.name}

@@ -24,9 +24,6 @@ export function KickoffFooter({ shop }: KickoffFooterProps) {
           <p className="kickoff-display text-3xl text-[var(--ko-white)]">
             {name}
           </p>
-          <p className="mt-2 max-w-sm text-sm text-[var(--ko-muted)]">
-            {pickLocale(shop.tagline, locale)}
-          </p>
           <ShopSocialLinks
             contact={shop.contact}
             shopName={shop.name}

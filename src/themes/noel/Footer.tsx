@@ -25,9 +25,6 @@ export function NoelFooter({ shop }: NoelFooterProps) {
           <p className="noel-display text-3xl text-[var(--nl-snow)]">
             {name}
           </p>
-          <p className="mt-2 max-w-sm text-sm text-[var(--nl-muted)]">
-            {pickLocale(shop.tagline, locale)}
-          </p>
           <ShopSocialLinks
             contact={shop.contact}
             shopName={shop.name}

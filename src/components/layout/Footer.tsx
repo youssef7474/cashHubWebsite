@@ -29,9 +29,6 @@ export function Footer() {
             <a href="#" className="inline-flex items-center" aria-label="CashHub">
               <BrandLogo variant="dark" className="h-10 lg:h-11" />
             </a>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-brand-400">
-              {t.footer.tagline}
-            </p>
             <div className="mt-6 flex items-center gap-3">
               {socialLinks.map(({ href, label, Icon }) => (
                 <a
