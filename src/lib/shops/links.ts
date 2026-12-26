@@ -15,6 +15,7 @@ export const SHOP_LINK_TYPES = [
   "we_pay",
   "whatsapp",
   "phone",
+  "complaint",
   "facebook",
   "instagram",
   "tiktok",
@@ -68,6 +69,7 @@ export const SHOP_LINK_COLORS: Record<ShopLinkType, string> = {
   we_pay: "#5C2D91",
   whatsapp: "#25D366",
   phone: "#2563EB",
+  complaint: "#DC2626",
   facebook: "#1877F2",
   instagram: "#E1306C",
   tiktok: "#111111",
@@ -86,6 +88,7 @@ export const SHOP_LINK_NAMES: Record<ShopLinkType, LocalizedString> = {
   we_pay: { ar: "WE Pay", en: "WE Pay" },
   whatsapp: { ar: "واتساب", en: "WhatsApp" },
   phone: { ar: "اتصل بينا", en: "Call us" },
+  complaint: { ar: "الشكاوى", en: "Complaints" },
   facebook: { ar: "فيسبوك", en: "Facebook" },
   instagram: { ar: "انستجرام", en: "Instagram" },
   tiktok: { ar: "تيك توك", en: "TikTok" },
@@ -134,6 +137,8 @@ export function linksPageCards(saved: ShopLink[], targets: ShopAutoLinkTargets):
   return [...fresh, ...saved]
     .map((link) => {
       if (!link.auto) return link;
+      // Changed on the links page only: that wins over the shop data.
+      if (link.href) return link;
       const target = targets[link.type as ShopAutoLinkType];
       return target ? { ...link, href: target } : null;
     })

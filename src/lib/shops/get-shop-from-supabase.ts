@@ -352,7 +352,8 @@ function languageMode(value: string | undefined): ShopLanguageMode {
  * a web link opens (an InstaPay ipn.eg link opens the InstaPay app),
  * WhatsApp / phone open the chat / dialer, a wallet number or InstaPay
  * address has no href and is copied. Automatic cards (website, Facebook…)
- * keep only their place and on / off: linksPageCards fills them in.
+ * keep their place and on / off, and a value changed for this page only
+ * (href set); otherwise linksPageCards fills them in.
  * Unknown types become "other"; added cards with nothing usable are dropped.
  */
 function parseLinks(value: unknown): ShopLink[] {
@@ -375,9 +376,17 @@ function parseLinks(value: unknown): ShopLink[] {
         active,
       };
       if (item.auto === true) {
-        return (SHOP_AUTO_LINK_TYPES as readonly string[]).includes(type)
-          ? { ...base, auto: true, value: "", href: null }
-          : null;
+        if (!(SHOP_AUTO_LINK_TYPES as readonly string[]).includes(type)) return null;
+        // A value changed on the links page only (platform); else the shop data fills it in.
+        const custom = type === "subscribe" ? "" : text(item.value, 300);
+        let customHref: string | null = null;
+        if (custom && type === "whatsapp") {
+          const customDigits = custom.replace(/\D/g, "");
+          customHref = customDigits ? `https://wa.me/${toWhatsAppDigits(customDigits)}` : null;
+        } else if (custom) {
+          customHref = safeWebUrl(custom);
+        }
+        return { ...base, auto: true, value: customHref ? custom : "", href: customHref };
       }
       const raw = text(item.value, 300);
       if (!raw || type === "website") return null;
@@ -396,6 +405,17 @@ function parseLinks(value: unknown): ShopLink[] {
         case "phone":
           href = digits ? `tel:${digits}` : null;
           break;
+        case "complaint": {
+          // The owner picks: call the number (default) or a WhatsApp chat
+          // with the first words written.
+          const complaintDigits = digits.replace(/\D/g, "");
+          if (!complaintDigits) return null;
+          href =
+            item.open === "whatsapp"
+              ? `https://wa.me/${toWhatsAppDigits(complaintDigits)}?text=${encodeURIComponent("عندي شكوى: ")}`
+              : `tel:${digits}`;
+          break;
+        }
         case "instapay":
           // name@instapay is an address to copy, not a link.
           href = raw.includes("@") && !/^https?:\/\//i.test(raw) ? null : safeWebUrl(raw);

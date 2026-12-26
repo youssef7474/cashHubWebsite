@@ -96,6 +96,12 @@ const BellIcon = () => (
     <path d="M10 20.5a2 2 0 0 0 4 0" />
   </Svg>
 );
+const ComplaintIcon = () => (
+  <Svg>
+    <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4V5.5Z" />
+    <path d="M12 7.5v4M12 13.5v.01" />
+  </Svg>
+);
 const LinkIcon = () => (
   <Svg>
     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
@@ -149,6 +155,8 @@ function TypeIcon({ type }: { type: ShopLinkType }) {
       return <WalletIcon />;
     case "phone":
       return <PhoneIcon />;
+    case "complaint":
+      return <ComplaintIcon />;
     case "maps":
     case "location":
       return <PinIcon />;
