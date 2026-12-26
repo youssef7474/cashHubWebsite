@@ -77,7 +77,7 @@ export const SHOP_LINK_COLORS: Record<ShopLinkType, string> = {
 
 export const SHOP_LINK_NAMES: Record<ShopLinkType, LocalizedString> = {
   subscribe: { ar: "اشترك عشان يوصلك جديدنا", en: "Get our latest updates" },
-  website: { ar: "موقعنا", en: "Our website" },
+  website: { ar: "موقع الحجز", en: "Booking website" },
   location: { ar: "مكان المحل", en: "Our location" },
   instapay: { ar: "انستاباي", en: "InstaPay" },
   vodafone_cash: { ar: "فودافون كاش", en: "Vodafone Cash" },
