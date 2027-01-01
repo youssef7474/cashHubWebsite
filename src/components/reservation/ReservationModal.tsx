@@ -71,7 +71,7 @@ function ReservationDialog({
   const [lookup, setLookup] = useState<LookupState>({ phase: "idle" });
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<
-    "success" | "error" | "duplicate" | "slot_booked" | "worker" | null
+    "success" | "error" | "duplicate" | "slot_booked" | "worker" | "paused" | null
   >(null);
   // Only filled when the shop lets customers pick a worker.
   const [workers, setWorkers] = useState<PublicWorker[]>([]);
@@ -207,6 +207,9 @@ function ReservationDialog({
     } else if (res.error === "slot_fully_booked") {
       setResult("slot_booked");
       refreshOnClose.current = true;
+    } else if (res.error === "booking_paused") {
+      // The shop stopped bookings that day (after the page was opened).
+      setResult("paused");
     } else if (res.error === "worker_required") {
       setWorkerError(true);
       getShopWorkers(shopId).then(setWorkers);
@@ -478,6 +481,10 @@ function ReservationDialog({
         ) : result === "worker" ? (
           <p className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
             {ui.modalWorkerUnavailable}
+          </p>
+        ) : result === "paused" ? (
+          <p className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
+            {ui.pickOtherDayPaused}
           </p>
         ) : null}
 

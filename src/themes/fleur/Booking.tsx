@@ -11,6 +11,7 @@ import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
+import { BookingPauseNotice } from "@/components/reservation/BookingPauseNotice";
 import {
   PickCheck,
   PickRow,
@@ -41,8 +42,8 @@ export function FleurBooking({ shop }: FleurBookingProps) {
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const calendarDate = shop.bookingCalendar ? pickedDate : null;
   const dayOptions = useMemo(
-    () => getBookingDayOptions(locale, shop.workingDays, calendarDate),
-    [locale, shop.workingDays, calendarDate],
+    () => getBookingDayOptions(locale, shop.workingDays, calendarDate, shop.bookingPause),
+    [locale, shop.workingDays, calendarDate, shop.bookingPause],
   );
   // No booking → no availability lookups.
   const bookingDates = useMemo(
@@ -225,16 +226,18 @@ export function FleurBooking({ shop }: FleurBookingProps) {
                           {day.label}
                         </span>
                         <span className="text-xs text-[var(--fleur-muted)]">
-                          {day.isOpen ? day.dateLabel : ui.dayClosed}
+                          {day.isOpen ? day.dateLabel : day.paused ? ui.dayPaused : ui.dayClosed}
                         </span>
                       </button>
                     );
                   })}
                 </div>
+                <BookingPauseNotice locale={locale} pause={shop.bookingPause} />
                 {shop.bookingCalendar ? (
                   <BookingCalendarButton
                     locale={locale}
                     workingDays={shop.workingDays}
+                    pause={shop.bookingPause}
                     value={calendarDate}
                     className="border-[var(--fleur-line)] text-[var(--fleur-soft)] hover:border-[var(--fleur-rose)]/50"
                     onPick={(iso) => {

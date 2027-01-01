@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type {
+  BookingPause,
   LocalizedString,
   ShopCoordinates,
   ShopFaq,
@@ -137,6 +138,10 @@ type WebsiteConfigRow = {
   worker_choice?: boolean | null;
   /** Calendar booking up to 2 months ahead (platform's website_booking_calendar migration). */
   booking_calendar?: boolean | null;
+  /** Stop website bookings on some days (platform's website_booking_pause migration). */
+  booking_pause?: boolean | null;
+  booking_pause_from?: string | null;
+  booking_pause_to?: string | null;
   /** Show the shop's receipt logo in the website header (platform's website_show_logo migration). */
   show_logo?: boolean | null;
   /** Links page on (platform's website_links_page migration). */
@@ -439,6 +444,22 @@ function linksPagePath(shopSlug: string, publicNumber: number): string {
     // Keep it as it came if it is not valid percent-encoding.
   }
   return `/${encodeURIComponent(slug)}/${publicNumber}/links`;
+}
+
+/**
+ * Stop bookings (booking_pause + from / to): null when off, not set or ended.
+ * "Ended" allows one day of slack for time zones; the page checks the
+ * customer's own date too.
+ */
+function parseBookingPause(config: WebsiteConfigRow | null): BookingPause | null {
+  if (config?.booking_pause !== true) return null;
+  const from = String(config.booking_pause_from ?? "").slice(0, 10);
+  const to = String(config.booking_pause_to ?? "").slice(0, 10);
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(from) || !datePattern.test(to)) return null;
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  if (to < yesterday) return null;
+  return from <= to ? { from, to } : { from: to, to: from };
 }
 
 /** shops.rules: ordered bullet points, empty strings dropped. */
@@ -823,6 +844,7 @@ async function fetchShopWebsite(
       serviceChoice: config.service_choice === true,
       workerChoice: config.worker_choice === true,
       bookingCalendar: config.booking_calendar === true,
+      bookingPause: parseBookingPause(config),
       linksPage: config.links_page === true,
       linksPath: config.links_page === true ? linksPagePath(shopSlug, publicNumber) : null,
       links: config.links_page === true ? parseLinks(config.links) : [],

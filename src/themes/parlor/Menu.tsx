@@ -11,6 +11,7 @@ import { hasTimeSlotEnded } from "@/lib/shops/time";
 import { ReservationModal } from "@/components/reservation/ReservationModal";
 import { useBookedSlots } from "@/components/reservation/useBookedSlots";
 import { BookingCalendarButton } from "@/components/reservation/BookingCalendarButton";
+import { BookingPauseNotice } from "@/components/reservation/BookingPauseNotice";
 import {
   PickCheck,
   PickRow,
@@ -43,8 +44,8 @@ export function ParlorMenu({ shop }: ParlorMenuProps) {
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const calendarDate = shop.bookingCalendar ? pickedDate : null;
   const dayOptions = useMemo(
-    () => getBookingDayOptions(locale, shop.workingDays, calendarDate),
-    [locale, shop.workingDays, calendarDate],
+    () => getBookingDayOptions(locale, shop.workingDays, calendarDate, shop.bookingPause),
+    [locale, shop.workingDays, calendarDate, shop.bookingPause],
   );
   // No booking → no availability lookups.
   const bookingDates = useMemo(
@@ -233,16 +234,18 @@ export function ParlorMenu({ shop }: ParlorMenuProps) {
                               {day.label}
                             </span>
                             <span className="text-[0.68rem] opacity-80">
-                              {day.isOpen ? day.dateLabel : ui.dayClosed}
+                              {day.isOpen ? day.dateLabel : day.paused ? ui.dayPaused : ui.dayClosed}
                             </span>
                           </button>
                         );
                       })}
                     </div>
+                    <BookingPauseNotice locale={locale} pause={shop.bookingPause} />
                     {shop.bookingCalendar ? (
                       <BookingCalendarButton
                         locale={locale}
                         workingDays={shop.workingDays}
+                        pause={shop.bookingPause}
                         value={calendarDate}
                         className="border-[var(--pl-line)] text-[var(--pl-navy)] hover:border-[var(--pl-navy)]"
                         onPick={(iso) => {

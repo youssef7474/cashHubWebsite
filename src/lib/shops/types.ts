@@ -91,6 +91,9 @@ export type ShopSeo = {
   businessType: LocalizedString;
 };
 
+/** Days the website takes no bookings: "YYYY-MM-DD", both days included. */
+export type BookingPause = { from: string; to: string };
+
 export type ShopWebsiteData = {
   id: string;
   slug: string;
@@ -144,6 +147,12 @@ export type ShopWebsiteData = {
    * months ahead (shop_website_configs.booking_calendar). Off = 3 days only.
    */
   bookingCalendar?: boolean;
+  /**
+   * Days the website takes no bookings ("YYYY-MM-DD", both included):
+   * shop_website_configs.booking_pause + booking_pause_from / _to. Null when
+   * the switch is off, no days are set or the last day has passed.
+   */
+  bookingPause?: BookingPause | null;
   /**
    * The shop's logo for the header (shop_website_configs.show_logo + the
    * receipt logo). A black-on-white PNG: ShopBrand makes the white see-through.

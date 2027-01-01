@@ -156,6 +156,7 @@ export type CreateReservationResult =
         | "slot_fully_booked"
         | "invalid_worker"
         | "worker_required"
+        | "booking_paused"
         | "save_failed";
     };
 
@@ -244,6 +245,10 @@ export async function createReservation(
     }
     if (message.includes("invalid_worker")) {
       return { ok: false, error: "invalid_worker" };
+    }
+    // The shop stopped bookings that day (platform's website_booking_pause migration).
+    if (message.includes("booking_paused")) {
+      return { ok: false, error: "booking_paused" };
     }
     return { ok: false, error: "save_failed" };
   }

@@ -2,16 +2,20 @@
 
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n";
+import type { BookingPause } from "@/lib/shops/types";
 import { cn } from "@/lib/utils/cn";
 import {
   getBarberUi,
   getBookingCalendarRange,
+  isBookingPausedOn,
   isCalendarDateBookable,
 } from "@/themes/barber/ui";
 
 type BookingCalendarButtonProps = {
   locale: Locale;
   workingDays?: string[] | null;
+  /** Stop-bookings days (shop.bookingPause): refused with their own message. */
+  pause?: BookingPause | null;
   /** Called with "YYYY-MM-DD" once an open day in range is picked. */
   onPick: (dateISO: string) => void;
   /** The day picked now (keeps the calendar on it when reopened). */
@@ -29,12 +33,13 @@ type BookingCalendarButtonProps = {
 export function BookingCalendarButton({
   locale,
   workingDays,
+  pause,
   onPick,
   value,
   className,
 }: BookingCalendarButtonProps) {
   const ui = getBarberUi(locale);
-  const [closedNotice, setClosedNotice] = useState(false);
+  const [notice, setNotice] = useState<"closed" | "paused" | null>(null);
   const { minISO, maxISO } = getBookingCalendarRange();
 
   return (
@@ -65,18 +70,22 @@ export function BookingCalendarButton({
           onChange={(event) => {
             const iso = event.target.value;
             if (!iso) return;
-            if (!isCalendarDateBookable(iso, workingDays)) {
-              setClosedNotice(true);
+            if (isBookingPausedOn(iso, pause)) {
+              setNotice("paused");
               return;
             }
-            setClosedNotice(false);
+            if (!isCalendarDateBookable(iso, workingDays)) {
+              setNotice("closed");
+              return;
+            }
+            setNotice(null);
             onPick(iso);
           }}
         />
       </label>
-      {closedNotice ? (
+      {notice ? (
         <p className="mt-2 text-center text-sm font-medium text-red-600">
-          {ui.pickOtherDayClosed}
+          {notice === "paused" ? ui.pickOtherDayPaused : ui.pickOtherDayClosed}
         </p>
       ) : null}
     </div>

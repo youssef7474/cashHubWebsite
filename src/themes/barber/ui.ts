@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n";
-import type { ShopAudience } from "@/lib/shops/types";
+import type { BookingPause, ShopAudience } from "@/lib/shops/types";
 import { isShopOpenOnDate } from "@/lib/shops/working-days";
 
 /** Days from today: 0 today, 1 tomorrow, 2 the day after, more = calendar day. */
@@ -37,8 +37,14 @@ const ui = {
     dayTomorrow: "بكرة",
     dayAfterTomorrow: "بعد بكرة",
     dayClosed: "مغلق",
+    dayPaused: "الحجز متوقف",
+    pauseTitle: "الحجز متوقف الأيام دي",
+    pauseDays: (from: string, to: string) =>
+      from === to ? `يوم ${from}` : `من ${from} لحد ${to}`,
+    pauseHint: "تقدر تحجز في يوم تاني",
     pickOtherDay: "اختار يوم تاني من التقويم",
     pickOtherDayClosed: "المحل مقفول اليوم ده، اختار يوم تاني",
+    pickOtherDayPaused: "الحجز متوقف اليوم ده، اختار يوم تاني",
     pickTime: "اختر الوقت",
     confirmBooking: "تأكيد الحجز",
     needServiceDayAndTime: "اختر يومًا ووقتًا للمتابعة",
@@ -138,8 +144,14 @@ const ui = {
     dayTomorrow: "Tomorrow",
     dayAfterTomorrow: "Day after tomorrow",
     dayClosed: "Closed",
+    dayPaused: "Booking stopped",
+    pauseTitle: "Booking is stopped on these days",
+    pauseDays: (from: string, to: string) =>
+      from === to ? `On ${from}` : `From ${from} to ${to}`,
+    pauseHint: "You can book another day",
     pickOtherDay: "Pick another day from the calendar",
     pickOtherDayClosed: "The shop is closed that day, pick another day",
+    pickOtherDayPaused: "Booking is stopped that day, pick another day",
     pickTime: "Choose a time",
     confirmBooking: "Confirm booking",
     needServiceDayAndTime: "Select a day and a time to continue",
@@ -215,13 +227,14 @@ const ui = {
 
 type BarberUiStaticKey = Exclude<
   keyof (typeof ui)["ar"],
-  "bookingMessage" | "selectedCount" | "modalWelcomeBack"
+  "bookingMessage" | "selectedCount" | "modalWelcomeBack" | "pauseDays"
 >;
 
 export type BarberUiCopy = {
   [K in BarberUiStaticKey]: string;
 } & {
   selectedCount: (count: number) => string;
+  pauseDays: (from: string, to: string) => string;
   modalWelcomeBack: (name: string) => string;
   bookingMessage: (
     shop: string,
@@ -311,14 +324,44 @@ export function isCalendarDateBookable(
   return isShopOpenOnDate(date, workingDays);
 }
 
+/** Is a "YYYY-MM-DD" day inside the shop's stop-bookings days (shop.bookingPause)? */
+export function isBookingPausedOn(
+  iso: string,
+  pause?: BookingPause | null,
+): boolean {
+  return Boolean(pause && iso >= pause.from && iso <= pause.to);
+}
+
+/** The stop-bookings days, or null once the last day passed on this device. */
+export function getActiveBookingPause(
+  pause?: BookingPause | null,
+): BookingPause | null {
+  if (!pause) return null;
+  return pause.to >= toLocalISODate(startOfToday()) ? pause : null;
+}
+
+/** "YYYY-MM-DD" → "5 يناير" / "5 January" (Western digits). */
+export function formatPauseDate(iso: string, locale: Locale): string {
+  const date = fromLocalISODate(iso);
+  if (!date) return iso;
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    numberingSystem: "latn",
+  }).format(date);
+}
+
 /**
  * Today, tomorrow and the day after. With `pickedDateISO` (a day picked from
  * the booking calendar, later than those three) it is added as a 4th option.
+ * Days inside `pause` (stop bookings) are not open and get `paused: true`.
  */
 export function getBookingDayOptions(
   locale: Locale,
   workingDays?: string[] | null,
   pickedDateISO?: string | null,
+  pause?: BookingPause | null,
 ) {
   const now = new Date();
   const copy = ui[locale];
@@ -327,12 +370,15 @@ export function getBookingDayOptions(
 
   const options = labels.map((label: string, offset) => {
     const date = addDays(now, offset);
+    const dateISO = toLocalISODate(date);
+    const paused = isBookingPausedOn(dateISO, pause);
     return {
       offset: offset as BookingDayOffset,
       label,
       dateLabel: formatBookingDate(date, locale),
-      dateISO: toLocalISODate(date),
-      isOpen: isShopOpenOnDate(date, workingDays),
+      dateISO,
+      isOpen: !paused && isShopOpenOnDate(date, workingDays),
+      paused,
     };
   });
 
@@ -351,7 +397,10 @@ export function getBookingDayOptions(
         numberingSystem: "latn",
       }).format(picked),
       dateISO: toLocalISODate(picked),
-      isOpen: isShopOpenOnDate(picked, workingDays),
+      isOpen:
+        !isBookingPausedOn(toLocalISODate(picked), pause) &&
+        isShopOpenOnDate(picked, workingDays),
+      paused: isBookingPausedOn(toLocalISODate(picked), pause),
     });
   }
 
